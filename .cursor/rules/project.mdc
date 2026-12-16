@@ -1,0 +1,16 @@
+---
+description: Continuation rules for the animal-classification repository
+alwaysApply: true
+---
+
+# Animal classification project
+
+- Read `AGENTS.md` and `README.md` before changing project files.
+- Public docs, README, code comments, notebooks, rules, and skills describe an image-classification project only.
+- Keep `docs/internal/` local. Do not copy its contents into public files.
+- The user writes code manually. Guide the next small step. Do not add unsolicited code, comments, or refactors.
+- Use Python 3.14 and the existing `.venv`.
+- Reuse `data/splits/split_seed42.json`. Do not rebuild the split unless asked.
+- Model order: custom CNN baseline, VGG16 ImageNet with frozen backbone, then VGG16 fine-tune of the last 4 `Conv2D` layers.
+- Do not commit raw images, `.venv/`, checkpoints, or `docs/internal/`.
+- Commit or push only when the user asks.
