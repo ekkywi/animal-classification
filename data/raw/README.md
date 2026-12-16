@@ -54,3 +54,6 @@ After duplicate removal: 3951 images.
 ## Split
 
 Do not rearrange files by hand for train/val/test. The split lives in `data/splits/split_seed42.json`.
+Paths in that file are relative to `data/raw/`.
+
+`src/data_loader.py` reads those paths, converts images to RGB, resizes them to 224x224, and scales pixels to `[0, 1]`.

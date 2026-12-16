@@ -43,6 +43,7 @@ animal-classification/
 ├── notebooks/
 ├── src/data_check.py
 ├── src/data_split.py
+├── src/data_loader.py
 ├── experiments/
 └── docs/public/
 ```
@@ -58,6 +59,10 @@ animal-classification/
 - Current unique counts: buffalo 1000, elephant 994, rhino 981, zebra 976.
 - Split counts: train 2767, val 592, test 592. Overlap must stay 0.
 - Test data is not used for tuning.
+- Loader: `src/data_loader.py` reads the saved split, converts to RGB, resizes to 224x224, and scales to `[0, 1]`.
+- Smoke test: `python src/data_loader.py` should print train shape `(2767, 224, 224, 3)` and labels `0..3`.
+- Do not reshuffle split membership in the loader.
+- Baseline CNN may keep `[0, 1]` scaling. VGG ImageNet must use matching ImageNet preprocessing at train and inference time.
 
 ## Model plan
 
@@ -66,6 +71,16 @@ animal-classification/
 3. VGG16 ImageNet, replace the head, freeze early layers, fine-tune the last 4 `Conv2D` layers plus the new head.
 
 VGG16 is the transfer-learning backbone because its layers are sequential and easy to name. Count `Conv2D` layers, not every Keras object such as pooling.
+
+Construction rules for the two VGG runs:
+
+- Use `VGG16(weights="imagenet", include_top=False, input_shape=(224, 224, 3))`.
+- Drop the original 1000-class head and add a new 4-class head.
+- Comparison run: set the whole backbone `trainable=False`; train only the new head.
+- Main run: keep early layers frozen; set the last 4 `Conv2D` layers and the new head to `trainable=True`.
+- Print layer name, pretrained status, and `trainable` before training.
+- Use a smaller learning rate for fine-tuning than for head-only training.
+- Keep train and inference preprocessing identical.
 
 Do not switch the main comparison to ResNet, MobileNet, or Inception unless the user asks.
 
@@ -77,10 +92,10 @@ Done:
 
 - dataset check
 - duplicate-aware split
+- dataset loader and 224 resize
 
 Not started:
 
-- dataset loader
 - baseline training
 - VGG experiments
 - evaluation comparison
@@ -94,4 +109,4 @@ Not started:
 
 ## Next step
 
-After the user is ready to code again, start with a data loader that reads `data/splits/split_seed42.json`, resizes to 224, and keeps the saved train/val/test membership.
+After the user is ready to code again, start the custom CNN baseline. Reuse `src/data_loader.py` and `data/splits/split_seed42.json`. Do not rebuild the split.

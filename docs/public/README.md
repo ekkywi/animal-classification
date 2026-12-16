@@ -7,5 +7,6 @@ Current public documents:
 - repository overview: `README.md`
 - dataset source and layout: `data/raw/README.md`
 - agent continuation notes: `AGENTS.md`
+- current scripts: `src/data_check.py`, `src/data_split.py`, `src/data_loader.py`
 
 Local-only material stays in `docs/internal/` and is not part of the public tree.

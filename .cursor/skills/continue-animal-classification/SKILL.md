@@ -10,7 +10,8 @@ description: Continues the animal-classification TensorFlow project from its sav
 1. `AGENTS.md`
 2. `README.md`
 3. `data/raw/README.md`
-4. `src/data_check.py` and `src/data_split.py` only if data or split questions appear
+4. `src/data_loader.py` for image loading and resize behavior
+5. `src/data_check.py` and `src/data_split.py` only if data or split questions appear
 
 If `docs/internal/PROGRESS.md` exists on this machine, read it for local status. Do not copy internal notes into public files.
 
@@ -19,17 +20,17 @@ If `docs/internal/PROGRESS.md` exists on this machine, read it for local status.
 - Confirm `.venv` uses Python 3.14.
 - Confirm raw images exist under `data/raw/{buffalo,elephant,rhino,zebra}/`.
 - Confirm `data/splits/split_seed42.json` exists and still has train/val/test overlap 0.
+- Confirm `python src/data_loader.py` still prints train shape `(2767, 224, 224, 3)`.
 - Continue from the first unfinished item in `AGENTS.md`.
 - Keep the user in the loop. They write code manually unless they ask the agent to implement.
 
 ## Current unfinished work
 
-1. Data loader from the saved split, resize 224.
-2. Custom CNN baseline.
-3. VGG16 ImageNet, new 4-class head, frozen backbone.
-4. VGG16 ImageNet, fine-tune last 4 `Conv2D` layers.
-5. Test metrics and comparison.
-6. Demo with two interfaces.
+1. Custom CNN baseline, using `src/data_loader.py`.
+2. VGG16 ImageNet, new 4-class head, frozen backbone.
+3. VGG16 ImageNet, fine-tune last 4 `Conv2D` layers.
+4. Test metrics and comparison.
+5. Demo with two interfaces.
 
 ## Do not
 

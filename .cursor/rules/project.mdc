@@ -11,6 +11,7 @@ alwaysApply: true
 - The user writes code manually. Guide the next small step. Do not add unsolicited code, comments, or refactors.
 - Use Python 3.14 and the existing `.venv`.
 - Reuse `data/splits/split_seed42.json`. Do not rebuild the split unless asked.
+- Reuse `src/data_loader.py` for split loading, RGB conversion, and 224 resize.
 - Model order: custom CNN baseline, VGG16 ImageNet with frozen backbone, then VGG16 fine-tune of the last 4 `Conv2D` layers.
 - Do not commit raw images, `.venv/`, checkpoints, or `docs/internal/`.
 - Commit or push only when the user asks.

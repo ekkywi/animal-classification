@@ -21,7 +21,8 @@ animal-classification/
 ├── notebooks/
 ├── src/
 │   ├── data_check.py
-│   └── data_split.py
+│   ├── data_split.py
+│   └── data_loader.py
 ├── experiments/
 └── docs/
     └── public/
@@ -74,6 +75,22 @@ Build the stratified train/validation/test split after dropping exact duplicate 
 python src/data_split.py
 ```
 
+Load the saved split, convert images to RGB, resize to 224x224, and scale pixels to `[0, 1]`:
+
+```bash
+python src/data_loader.py
+```
+
+Recorded smoke-test output:
+
+```text
+train images: (2767, 224, 224, 3)
+train labels: (2767,)
+label min/max: 0 3
+```
+
+`src/data_loader.py` keeps the saved train/val/test membership. It currently loads a full split into memory. VGG experiments will need ImageNet preprocessing later; the baseline CNN can use the current `[0, 1]` scaling.
+
 ## Split snapshot
 
 After duplicate removal, 3951 images remain.
@@ -88,11 +105,10 @@ The same split is intended for every later experiment. Test data is not used for
 
 ## Next work
 
-1. Load the saved split and prepare image tensors.
-2. Train the custom CNN baseline.
-3. Train VGG16 ImageNet with a replaced head and frozen backbone.
-4. Fine-tune the last VGG16 convolutional layers.
-5. Compare metrics on the held-out test split.
+1. Train the custom CNN baseline.
+2. Train VGG16 ImageNet with a replaced head and frozen backbone.
+3. Fine-tune the last VGG16 convolutional layers.
+4. Compare metrics on the held-out test split.
 
 ## Notes
 
