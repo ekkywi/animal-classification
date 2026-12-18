@@ -44,6 +44,8 @@ animal-classification/
 ├── src/data_check.py
 ├── src/data_split.py
 ├── src/data_loader.py
+├── src/model_cnn.py
+├── src/train_baseline.py
 ├── experiments/
 └── docs/public/
 ```
@@ -63,6 +65,17 @@ animal-classification/
 - Smoke test: `python src/data_loader.py` should print train shape `(2767, 224, 224, 3)` and labels `0..3`.
 - Do not reshuffle split membership in the loader.
 - Baseline CNN may keep `[0, 1]` scaling. VGG ImageNet must use matching ImageNet preprocessing at train and inference time.
+- Training must not load the full train and val arrays into RAM on low-memory machines. Use the `tf.data` path in `src/train_baseline.py`.
+
+## Baseline CNN
+
+- Architecture: `src/model_cnn.py`
+- Blocks: Conv32 → Pool → Conv64 → Pool → Conv128 → Pool → GlobalAveragePooling → Dropout 0.3 → Dense 4 softmax
+- Parameters: about 93,764, all trainable
+- Training entrypoint: `python -m src.train_baseline`
+- Uses `tf.data` from the saved split, batch size 16, Adam `1e-3`, 5 epochs for the first smoke run
+- Output checkpoint: `experiments/baseline_cnn/model.keras`
+- Loading both full train and val arrays at once previously caused an OOM kill; keep the streaming dataset path
 
 ## Model plan
 
@@ -93,10 +106,12 @@ Done:
 - dataset check
 - duplicate-aware split
 - dataset loader and 224 resize
+- custom CNN architecture
+- memory-safe baseline training script
 
-Not started:
+Not finished:
 
-- baseline training
+- successful baseline checkpoint in `experiments/baseline_cnn/`
 - VGG experiments
 - evaluation comparison
 - multi-interface demo
@@ -109,4 +124,4 @@ Not started:
 
 ## Next step
 
-After the user is ready to code again, start the custom CNN baseline. Reuse `src/data_loader.py` and `data/splits/split_seed42.json`. Do not rebuild the split.
+Run `python -m src.train_baseline` until `experiments/baseline_cnn/model.keras` exists. Reuse `data/splits/split_seed42.json`. Do not rebuild the split. After the baseline checkpoint is saved, continue with VGG16 ImageNet head-only training.

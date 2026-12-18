@@ -22,7 +22,9 @@ animal-classification/
 ├── src/
 │   ├── data_check.py
 │   ├── data_split.py
-│   └── data_loader.py
+│   ├── data_loader.py
+│   ├── model_cnn.py
+│   └── train_baseline.py
 ├── experiments/
 └── docs/
     └── public/
@@ -89,7 +91,34 @@ train labels: (2767,)
 label min/max: 0 3
 ```
 
-`src/data_loader.py` keeps the saved train/val/test membership. It currently loads a full split into memory. VGG experiments will need ImageNet preprocessing later; the baseline CNN can use the current `[0, 1]` scaling.
+`src/data_loader.py` keeps the saved train/val/test membership. It currently loads a full split into memory and is useful for smoke tests. Training should not load every image at once on machines with limited RAM.
+
+## Custom CNN baseline
+
+Inspect the baseline architecture:
+
+```bash
+python src/model_cnn.py
+```
+
+Expected final layer: `(None, 4)`.
+
+Train with a memory-safe `tf.data` pipeline:
+
+```bash
+python -m src.train_baseline
+```
+
+`src/train_baseline.py` reads paths from `split_seed42.json`, decodes JPEG images per batch, resizes to 224x224, scales to `[0, 1]`, and writes to `experiments/baseline_cnn/model.keras`.
+
+Default smoke settings:
+
+- epochs: 5
+- batch size: 16
+- optimizer: Adam `1e-3`
+- loss: `sparse_categorical_crossentropy`
+
+Do not use the test split for this run. If training is killed by the OS, lower the batch size or free RAM first.
 
 ## Split snapshot
 
@@ -105,7 +134,7 @@ The same split is intended for every later experiment. Test data is not used for
 
 ## Next work
 
-1. Train the custom CNN baseline.
+1. Finish the custom CNN baseline training run and keep the checkpoint.
 2. Train VGG16 ImageNet with a replaced head and frozen backbone.
 3. Fine-tune the last VGG16 convolutional layers.
 4. Compare metrics on the held-out test split.
