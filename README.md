@@ -21,6 +21,7 @@ animal-classification/
 ├── notebooks/
 │   ├── 01_baseline_cnn.ipynb
 │   ├── 02_vgg16_head_only.ipynb
+│   ├── 02b_vgg16_head_only_extra.ipynb
 │   └── 03_vgg16_finetune.ipynb
 ├── src/
 │   ├── data_check.py
@@ -31,6 +32,7 @@ animal-classification/
 │   ├── model_vgg.py
 │   ├── train_vgg.py
 │   ├── train_vgg_finetune.py
+│   ├── train_vgg_continue.py
 │   └── evaluate.py
 ├── experiments/
 └── docs/
@@ -190,6 +192,10 @@ python -m src.train_vgg_finetune
 Both stages use 10 epochs, but fine-tune starts from the best head-only checkpoint, so its total training is longer. Differences of about 0.2% on the 592 validation images are within run-to-run noise.
 
 Run it on Colab with `notebooks/03_vgg16_finetune.ipynb`. It reads the head-only checkpoint from `MyDrive/Projects/animal-classification/vgg16_head_only/`, so run notebook 02 first.
+
+### Control: head-only for 10 more epochs
+
+Fine-tune has 10 more epochs than head-only. To check how much of the gain comes from the extra epochs, `src/train_vgg_continue.py` continues the best head-only checkpoint for 10 epochs with the backbone still frozen (Adam `1e-3`, output `experiments/vgg16_head_only_extra/`). `notebooks/02b_vgg16_head_only_extra.ipynb` compares head-only, control, and fine-tune on the validation split. Run it after notebooks 02 and 03.
 
 ## Results so far (validation split)
 

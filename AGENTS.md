@@ -42,6 +42,7 @@ animal-classification/
 ├── data/splits/split_seed42.json
 ├── notebooks/01_baseline_cnn.ipynb
 ├── notebooks/02_vgg16_head_only.ipynb
+├── notebooks/02b_vgg16_head_only_extra.ipynb
 ├── notebooks/03_vgg16_finetune.ipynb
 ├── src/data_check.py
 ├── src/data_split.py
@@ -51,6 +52,7 @@ animal-classification/
 ├── src/model_vgg.py
 ├── src/train_vgg.py
 ├── src/train_vgg_finetune.py
+├── src/train_vgg_continue.py
 ├── src/evaluate.py
 ├── experiments/
 └── docs/public/
@@ -129,7 +131,7 @@ animal-classification/
 - On Colab, `init_path` points to `MyDrive/Projects/animal-classification/vgg16_head_only/model.keras`. Run notebook 02 before 03.
 - Same epochs per stage (10 and 10), but fine-tune starts from the head-only result, so its total is longer; note this in comparisons. Differences of about 0.2% on 592 val images are noise.
 - Colab run (committed with outputs): best epoch 10, val acc 0.993, val loss 0.0216; 4 of 592 wrong. It beats head-only by 7 images, above noise, and head-only val loss was already flat, so the gain is not only from extra epochs. Val loss was still improving at epoch 10.
-- Optional control if time allows: continue head-only for 10 more epochs into a separate run folder to match total epochs.
+- Control run: `src/train_vgg_continue.py` (`main(epochs, learning_rate, init_path, run_dir)`) continues the best head-only checkpoint for 10 epochs with the backbone frozen, Adam `1e-3`, output `experiments/vgg16_head_only_extra/`. Notebook `notebooks/02b_vgg16_head_only_extra.ipynb` compares head-only, control, and fine-tune on the validation split only. Run it after 02 and 03. Report its result whichever way it goes; it is not part of the test comparison.
 - Notebook: `notebooks/03_vgg16_finetune.ipynb` (same setup and evaluation cells as 02, plus a head-only vs fine-tune table).
 
 ## Model plan
