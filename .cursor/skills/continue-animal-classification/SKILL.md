@@ -12,7 +12,7 @@ description: Continues the animal-classification TensorFlow project from its sav
 3. `data/raw/README.md`
 4. `src/data_loader.py` for image loading and resize behavior
 5. `src/model_cnn.py`, `src/train_baseline.py`, and `notebooks/01_baseline_cnn.ipynb` for the baseline CNN
-6. `src/model_vgg.py`, `src/train_vgg.py`, `src/train_vgg_finetune.py`, `src/evaluate.py`, and `notebooks/02_vgg16_head_only.ipynb` / `03_vgg16_finetune.ipynb` for VGG16 head-only, fine-tune, evaluation helpers, and the local/Colab workflow
+6. `src/model_vgg.py`, `src/train_vgg.py`, `src/train_vgg_finetune.py`, `src/train_vgg_continue.py`, `src/evaluate.py`, and `notebooks/02_vgg16_head_only.ipynb` / `02b_vgg16_head_only_extra.ipynb` / `03_vgg16_finetune.ipynb` for VGG16 head-only, fine-tune, evaluation helpers, and the local/Colab workflow
 7. `src/data_check.py` and `src/data_split.py` only if data or split questions appear
 
 If `docs/internal/PROGRESS.md` exists on this machine, read it for local status. Do not copy internal notes into public files.
@@ -32,11 +32,10 @@ If `docs/internal/PROGRESS.md` exists on this machine, read it for local status.
 
 ## Current unfinished work
 
-Validation results so far (best epoch by val loss, Colab): baseline CNN 0.733 (30 epochs, not converged), VGG16 head-only 0.981, VGG16 fine-tune 0.993. Notebooks 01, 02, and 03 are committed with outputs. Checkpoints are in Drive under `MyDrive/Projects/animal-classification/<run>/`, not in git.
+Validation results so far (best epoch by val loss, Colab): baseline CNN 0.819 (80 epochs), VGG16 head-only 0.985, head-only +10 epochs control 0.981, VGG16 fine-tune 0.992. Notebooks 01, 02, 02b, and 03 are committed with outputs. Notebook 04 (test comparison) is written and not yet run. Checkpoints are in Drive under `MyDrive/Projects/animal-classification/<run>/`, not in git.
 
-1. Re-run `notebooks/01_baseline_cnn.ipynb` with `main(epochs=80)` so the baseline converges; commit with outputs. Do not add augmentation or change the architecture.
-2. Test comparison: one notebook that loads the three best checkpoints from Drive and evaluates each once on the test split (baseline `scale=True`, VGG `scale=False`).
-3. Demo with two interfaces, using the fine-tune model.
+1. Run `notebooks/04_compare_test.ipynb` once on Colab (three best checkpoints from Drive, baseline `scale=True`, VGG `scale=False`) and commit it with outputs. Do not add augmentation or change the architecture.
+2. Demo with two interfaces, using the fine-tune model.
 
 ## Do not
 

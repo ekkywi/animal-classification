@@ -22,7 +22,8 @@ animal-classification/
 │   ├── 01_baseline_cnn.ipynb
 │   ├── 02_vgg16_head_only.ipynb
 │   ├── 02b_vgg16_head_only_extra.ipynb
-│   └── 03_vgg16_finetune.ipynb
+│   ├── 03_vgg16_finetune.ipynb
+│   └── 04_compare_test.ipynb
 ├── src/
 │   ├── data_check.py
 │   ├── data_split.py
@@ -128,7 +129,7 @@ python -m src.train_baseline
 
 Defaults:
 
-- epochs: 30 (the model starts from random weights)
+- epochs: 30 by default; notebook 01 runs `main(epochs=80)` because the model starts from random weights
 - batch size: 16
 - optimizer: Adam `1e-3`
 - loss: `sparse_categorical_crossentropy`
@@ -136,11 +137,11 @@ Defaults:
 
 The summary after training prints the best epoch with its validation loss and accuracy.
 
-Do not use the test split for this run. If training is killed by the OS, lower the batch size or free RAM first. On CPU an epoch takes about 100 seconds, so run the full 30 epochs with `notebooks/01_baseline_cnn.ipynb` on Colab.
+Do not use the test split for this run. If training is killed by the OS, lower the batch size or free RAM first. On CPU an epoch takes about 100 seconds, so train with `notebooks/01_baseline_cnn.ipynb` on Colab.
 
 An earlier 5-epoch CPU smoke run saved the last epoch (train accuracy 0.489, val accuracy 0.503) and showed the model was underfit.
 
-The 30-epoch Colab run (`notebooks/01_baseline_cnn.ipynb`) kept epoch 28 (val loss 0.662, val accuracy 0.733). Training and validation curves were still improving at epoch 30, so the baseline had not converged. Epochs are cheap (about 7 s on a Colab GPU), so a longer run (for example `main(epochs=80)`) is planned before the final comparison.
+The 80-epoch Colab run (`notebooks/01_baseline_cnn.ipynb`) kept epoch 73 (val loss 0.496, val accuracy 0.819). Validation loss was still falling slowly at epoch 80, so the baseline is mildly underfit. It is a small model trained from scratch and is not tuned to match VGG16.
 
 `make_dataset(split_name, shuffle, scale=True)` scales pixels to `[0, 1]` for this CNN. VGG runs use `scale=False`.
 
@@ -203,14 +204,17 @@ Colab GPU runs; each checkpoint is the epoch with the lowest validation loss. Fu
 
 | Model | Epochs run | Best epoch | Val accuracy | Val loss | Notebook |
 |---|---:|---:|---:|---:|---|
-| Custom CNN baseline | 30 | 28 | 0.733 | 0.662 | `01_baseline_cnn.ipynb` |
-| VGG16 head-only (frozen backbone) | 10 | 6 | 0.981 | 0.0575 | `02_vgg16_head_only.ipynb` |
-| VGG16 fine-tune (last 4 `Conv2D`) | 10 (from head-only) | 10 | 0.993 | 0.0216 | `03_vgg16_finetune.ipynb` |
+| Custom CNN baseline | 80 | 73 | 0.819 | 0.496 | `01_baseline_cnn.ipynb` |
+| VGG16 head-only (frozen backbone) | 10 | 8 | 0.985 | 0.0626 | `02_vgg16_head_only.ipynb` |
+| VGG16 head-only +10 epochs (control) | 10 (from head-only) | 7 | 0.981 | 0.0515 | `02b_vgg16_head_only_extra.ipynb` |
+| VGG16 fine-tune (last 4 `Conv2D`) | 10 (from head-only) | 10 | 0.992 | 0.0326 | `03_vgg16_finetune.ipynb` |
 
-- Baseline: zebra is easy (F1 0.965); buffalo, elephant, and rhino are confused with each other (F1 0.63–0.71). Not converged at 30 epochs.
-- Head-only: 11 of 592 validation images wrong.
-- Fine-tune: 4 of 592 wrong. Head-only validation loss was flat from epoch 6 to 10, so the gain is not only from extra epochs.
-- Differences of about 0.2% on 592 images are within run-to-run noise. These are validation numbers; the test split has not been used yet.
+- Baseline: 107 of 592 wrong. Zebra is easy (F1 0.969); buffalo, elephant, and rhino are confused with each other (F1 0.73–0.83).
+- Head-only: 9 of 592 wrong.
+- Control: 11 of 592 wrong. Extra epochs with a frozen backbone did not improve accuracy.
+- Fine-tune: 5 of 592 wrong. The gap to head-only and the control is 4 to 6 images from one run per model, so it is a direction to confirm on the test split, not a precise size. The control uses learning rate `1e-3` and fine-tune `1e-5`, so the learning rate is not isolated.
+- Choosing the epoch by validation accuracy instead of validation loss changes the baseline by 3 images and the control by 2, and does not change the order of the models.
+- Differences of about 0.2% on 592 images (1 image) are within noise. These are validation numbers; the test split has not been used yet.
 
 ## Evaluation and figures
 
@@ -220,6 +224,9 @@ Colab GPU runs; each checkpoint is the epoch with the lowest validation loss. Fu
 - `predict_split(model, split_name, scale)`: predictions for a whole split in split order
 - `plot_confusion_matrix(y_true, y_pred, class_names, save_path)`: confusion matrix heatmap
 - `report_text(y_true, y_pred, class_names)`: per-class precision, recall, and F1
+- `summarize(y_true, y_pred)`: accuracy, macro F1, and the number of wrong images
+- `compare_paired(y_true, pred_a, pred_b)`: images only one model gets right, with an exact McNemar p-value
+- `plot_errors(split_name, y_true, y_pred, class_names, max_images, save_path)`: misclassified images with true and predicted labels
 
 The notebooks (01, 02, and 03) write these files next to the checkpoint:
 
@@ -259,7 +266,9 @@ MyDrive/Projects/animal-classification/
 ├── raw.zip
 ├── baseline_cnn/        # model.keras, history.json, history.png, confusion_matrix_val.png, report_val.txt
 ├── vgg16_head_only/     # same files
-└── vgg16_finetune/      # same files
+├── vgg16_head_only_extra/  # same files
+├── vgg16_finetune/      # same files
+└── compare_test/        # results_test.json, paired_test.json, confusion matrices, error examples
 ```
 
 ### Continuing on another machine
@@ -283,9 +292,8 @@ The same split is intended for every later experiment. Test data is not used for
 
 ## Next work
 
-1. Re-run `notebooks/01_baseline_cnn.ipynb` with `main(epochs=80)` so the baseline converges, and commit it with outputs.
-2. Add a comparison notebook that loads the three best checkpoints from Drive and evaluates them once on the test split (baseline with `scale=True`, VGG with `scale=False`): accuracy, macro F1, confusion matrices, one table.
-3. Build the demo with the fine-tune model (two interfaces, for example an API and a web page).
+1. Run `notebooks/04_compare_test.ipynb` once on Colab. It loads the three best checkpoints from Drive and evaluates them on the test split (baseline with `scale=True`, VGG with `scale=False`): accuracy, macro F1, confusion matrices, a paired test, and error examples saved in `experiments/compare_test/`. Commit it with outputs.
+2. Build the demo with the fine-tune model (two interfaces, for example an API and a web page).
 
 ## Notes
 
