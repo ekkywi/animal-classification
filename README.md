@@ -212,9 +212,24 @@ Colab GPU runs; each checkpoint is the epoch with the lowest validation loss. Fu
 - Baseline: 107 of 592 wrong. Zebra is easy (F1 0.969); buffalo, elephant, and rhino are confused with each other (F1 0.73–0.83).
 - Head-only: 9 of 592 wrong.
 - Control: 11 of 592 wrong. Extra epochs with a frozen backbone did not improve accuracy.
-- Fine-tune: 5 of 592 wrong. The gap to head-only and the control is 4 to 6 images from one run per model, so it is a direction to confirm on the test split, not a precise size. The control uses learning rate `1e-3` and fine-tune `1e-5`, so the learning rate is not isolated.
+- Fine-tune: 5 of 592 wrong. The gap to head-only and the control is 4 to 6 images from one run per model; the test split did not confirm it (see Test results). The control uses learning rate `1e-3` and fine-tune `1e-5`, so the learning rate is not isolated.
 - Choosing the epoch by validation accuracy instead of validation loss changes the baseline by 3 images and the control by 2, and does not change the order of the models.
-- Differences of about 0.2% on 592 images (1 image) are within noise. These are validation numbers; the test split has not been used yet.
+- Differences of about 0.2% on 592 images (1 image) are within noise. These are validation numbers.
+
+## Test results
+
+`notebooks/04_compare_test.ipynb` evaluated the three best checkpoints once on the test split (baseline with `scale=True`, VGG with `scale=False`). Result files (`results_test.json`, `paired_test.json`, confusion matrices, and error examples) are written to `experiments/compare_test/` and copied to Drive; the committed notebook outputs are the record in the repository.
+
+| Model | Best epoch | Test accuracy | Macro F1 | Wrong of 592 |
+|---|---:|---:|---:|---:|
+| Custom CNN baseline | 73 | 0.7855 | 0.7863 | 127 |
+| VGG16 head-only | 8 | 0.9814 | 0.9815 | 11 |
+| VGG16 fine-tune | 10 | 0.9848 | 0.9848 | 9 |
+
+- Both VGG16 models are far better than the baseline (paired exact McNemar test, p < 0.0001).
+- Fine-tune and head-only are not distinguishable: they differ on 8 images (fine-tune right on 5, head-only right on 3), p = 0.73. The validation gap of 4 images became 2 on the test split, so the benefit of unfreezing the last 4 `Conv2D` layers is not established here. Frozen ImageNet features are already close to sufficient for these four classes.
+- Validation numbers were optimistic because the epoch was chosen on validation, most of all for the baseline (validation 0.819, test 0.786).
+- Baseline errors spread over buffalo, elephant, and rhino (for example elephant predicted as buffalo 26 times); zebra is easy (F1 0.958). Fine-tune has 9 errors; the examples show small animals far from the camera, several animals in one image, and unusual poses or crops.
 
 ## Evaluation and figures
 
@@ -236,7 +251,7 @@ The notebooks (01, 02, and 03) write these files next to the checkpoint:
 
 The baseline notebook calls `predict_split(..., scale=True)`; the VGG notebooks use `scale=False`.
 
-Use the validation split while tuning. Use the test split once, for the final comparison.
+Use the validation split while tuning. The test split was used once, in notebook 04, for the final comparison; do not tune on it.
 
 ## Local and Colab workflow
 
@@ -292,8 +307,7 @@ The same split is intended for every later experiment. Test data is not used for
 
 ## Next work
 
-1. Run `notebooks/04_compare_test.ipynb` once on Colab. It loads the three best checkpoints from Drive and evaluates them on the test split (baseline with `scale=True`, VGG with `scale=False`): accuracy, macro F1, confusion matrices, a paired test, and error examples saved in `experiments/compare_test/`. Commit it with outputs.
-2. Build the demo with the fine-tune model (two interfaces, for example an API and a web page).
+1. Build the demo with the fine-tune model (two interfaces, for example an API and a web page).
 
 ## Notes
 

@@ -32,10 +32,9 @@ If `docs/internal/PROGRESS.md` exists on this machine, read it for local status.
 
 ## Current unfinished work
 
-Validation results so far (best epoch by val loss, Colab): baseline CNN 0.819 (80 epochs), VGG16 head-only 0.985, head-only +10 epochs control 0.981, VGG16 fine-tune 0.992. Notebooks 01, 02, 02b, and 03 are committed with outputs. Notebook 04 (test comparison) is written and not yet run. Checkpoints are in Drive under `MyDrive/Projects/animal-classification/<run>/`, not in git.
+Validation results so far (best epoch by val loss, Colab): baseline CNN 0.819 (80 epochs), VGG16 head-only 0.985, head-only +10 epochs control 0.981, VGG16 fine-tune 0.992. Notebooks 01, 02, 02b, 03, and 04 are committed with outputs. Test results (used once, do not re-run notebook 04): baseline 0.786, head-only 0.981, fine-tune 0.985; fine-tune vs head-only is not significant (9 vs 11 wrong, McNemar p = 0.73), so do not claim that unfreezing improves the model. Checkpoints are in Drive under `MyDrive/Projects/animal-classification/<run>/`, not in git.
 
-1. Run `notebooks/04_compare_test.ipynb` once on Colab (three best checkpoints from Drive, baseline `scale=True`, VGG `scale=False`) and commit it with outputs. Do not add augmentation or change the architecture.
-2. Demo with two interfaces, using the fine-tune model.
+1. Demo with two interfaces, using the fine-tune model. Do not add augmentation or change the architecture.
 
 ## Do not
 

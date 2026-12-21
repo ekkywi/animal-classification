@@ -130,9 +130,9 @@ animal-classification/
 - Starts from the best head-only checkpoint (`init_path`), recompiles after unfreezing, Adam `1e-5`, 10 epochs, `scale=False`, output `experiments/vgg16_finetune/` (best epoch by val loss).
 - On Colab, `init_path` points to `MyDrive/Projects/animal-classification/vgg16_head_only/model.keras`. Run notebook 02 before 03.
 - Same epochs per stage (10 and 10), but fine-tune starts from the head-only result, so its total is longer; note this in comparisons. Differences of about 0.2% on 592 val images are noise.
-- Colab run (committed with outputs): best epoch 10, val acc 0.992, val loss 0.0326; 5 of 592 wrong, against 9 for head-only. The gap is 4 images from one run per model, so read it as a direction and confirm it on the test split. Val loss is noisy and the best epoch is the last one.
+- Colab run (committed with outputs): best epoch 10, val acc 0.992, val loss 0.0326; 5 of 592 wrong, against 9 for head-only. The gap is 4 images from one run per model, and the test split did not confirm it (see Test comparison). Val loss is noisy and the best epoch is the last one.
 - Control run: `src/train_vgg_continue.py` (`main(epochs, learning_rate, init_path, run_dir)`) continues the best head-only checkpoint for 10 epochs with the backbone frozen, Adam `1e-3`, output `experiments/vgg16_head_only_extra/`. Notebook `notebooks/02b_vgg16_head_only_extra.ipynb` compares head-only, control, and fine-tune on the validation split only. Run it after 02 and 03. Report its result whichever way it goes; it is not part of the test comparison.
-- Control result (committed with outputs): best epoch 7, val acc 0.981, val loss 0.0515; 11 of 592 wrong. Extra epochs with a frozen backbone did not improve accuracy, so the fine-tune gain is more likely from adapting the 4 unfrozen layers. The control uses Adam `1e-3` while fine-tune uses `1e-5`, so the learning rate is not isolated. Epoch selection by val acc instead of val loss changes the baseline by 3 images and the control by 2, and does not change the order of the models.
+- Control result (committed with outputs): best epoch 7, val acc 0.981, val loss 0.0515; 11 of 592 wrong. Extra epochs with a frozen backbone did not improve validation accuracy. Because the test split shows no significant gap between fine-tune and head-only, do not use the control to claim a gain from unfreezing. The control uses Adam `1e-3` while fine-tune uses `1e-5`, so the learning rate is not isolated. Epoch selection by val acc instead of val loss changes the baseline by 3 images and the control by 2, and does not change the order of the models.
 - Notebook: `notebooks/03_vgg16_finetune.ipynb` (same setup and evaluation cells as 02, plus a head-only vs fine-tune table).
 
 ## Model plan
@@ -157,6 +157,30 @@ Do not switch the main comparison to ResNet, MobileNet, or Inception unless the 
 
 For VGG preprocessing, keep train and inference consistent. Input size is 224x224.
 
+## Test comparison
+
+Notebook 04 ran once on Colab and is committed with outputs. Do not re-run it. The result files (`results_test.json`, `paired_test.json`, confusion matrices, error examples) are in Drive under `compare_test/`; `experiments/` is git-ignored, so the committed notebook outputs are the record in the repository.
+
+| Model | Best epoch | Test acc | Macro F1 | Wrong of 592 |
+|---|---:|---:|---:|---:|
+| Baseline CNN | 73 | 0.7855 | 0.7863 | 127 |
+| VGG16 head-only | 8 | 0.9814 | 0.9815 | 11 |
+| VGG16 fine-tune | 10 | 0.9848 | 0.9848 | 9 |
+
+Paired test (exact McNemar on images where the two models differ):
+
+- fine-tune vs head-only: 5 vs 3, p = 0.73
+- fine-tune vs baseline: 121 vs 3, p < 0.0001
+- head-only vs baseline: 119 vs 3, p < 0.0001
+
+What the report may claim:
+
+- Transfer learning is clearly better than the baseline (about 20 points of accuracy).
+- Fine-tune and head-only are not distinguishable on the test split (2 images, p = 0.73). The validation gap (5 vs 9) shrank to 2 images on test. Do not claim that unfreezing the last 4 `Conv2D` layers improves the model. Say that frozen ImageNet features are already close to sufficient for these four classes.
+- Fine-tune stays the main model for the demo because it was fixed as the main model before the test split was used.
+- Validation numbers were optimistic, most for the baseline (val acc 0.819, test 0.786), because the epoch was chosen on validation.
+- Errors: the baseline confuses buffalo, elephant, and rhino with each other (for example elephant to buffalo 26, rhino to elephant 26); zebra is easy (F1 0.958). Fine-tune errors are few and spread out; the examples show small animals far from the camera, several animals in one image, and unusual poses or crops.
+
 ## Current status
 
 Done:
@@ -169,7 +193,7 @@ Done:
 - VGG16 head-only model and training script (`src/model_vgg.py`, `src/train_vgg.py`)
 - VGG16 fine-tune code (`unfreeze_last_conv_layers`, `src/train_vgg_finetune.py`)
 - hybrid local/Colab notebooks 01, 02, 02b, and 03, all run on Colab and committed with outputs
-- notebook 04 (test comparison) written; not yet run
+- notebook 04 (test comparison) run once on Colab and committed with outputs
 - evaluation helpers in `src/evaluate.py` and evaluation cells in each notebook
 - best-checkpoint policy for all three models
 
@@ -184,7 +208,6 @@ Validation results so far (best epoch by val loss):
 
 Not finished:
 
-- run `notebooks/04_compare_test.ipynb` once on Colab (three best checkpoints from Drive, baseline `scale=True`, VGG `scale=False`): accuracy, macro F1, confusion matrices, paired test, error examples; saved as JSON and PNG in `experiments/compare_test/`; commit with outputs
 - multi-interface demo with the fine-tune model (two interfaces, for example API and web)
 
 ## Git
@@ -195,7 +218,6 @@ Not finished:
 
 ## Next step
 
-1. Run `notebooks/04_compare_test.ipynb` once on Colab and commit it with outputs. Do not re-run it after looking at the results.
-2. Build the demo with the fine-tune model; download `vgg16_finetune/model.keras` from Drive.
+1. Build the demo with the fine-tune model; download `vgg16_finetune/model.keras` from Drive.
 
 Reuse `data/splits/split_seed42.json`. Do not rebuild the split. Do not use the test split for tuning.
