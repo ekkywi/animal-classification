@@ -26,15 +26,17 @@ If `docs/internal/PROGRESS.md` exists on this machine, read it for local status.
 - Confirm baseline training uses `python -m src.train_baseline` with `tf.data`, not full in-memory arrays.
 - Baseline uses `scale=True` (`[0, 1]`); VGG uses `scale=False` (`[0, 255]`) with `preprocess_input` inside the model.
 - Heavy VGG training runs on Colab; set `ANIMAL_DATA_ROOT` before importing `src` modules there.
+- On a new machine, download needed checkpoints from Drive into `experiments/<run>/model.keras`; they are git-ignored.
 - Continue from the first unfinished item in `AGENTS.md`.
 - Keep the user in the loop. They write code manually unless they ask the agent to implement.
 
 ## Current unfinished work
 
-1. Baseline CNN: code and `notebooks/01_baseline_cnn.ipynb` ready (30 epochs, best checkpoint by val loss); run on Colab and commit with outputs.
-2. VGG16 head-only (val acc 0.981) and fine-tune (val acc 0.993) are done on Colab with best checkpoints; notebooks 02 and 03 are committed with outputs.
-3. Test metrics and comparison: evaluate the three best checkpoints once on the test split.
-4. Demo with two interfaces.
+Validation results so far (best epoch by val loss, Colab): baseline CNN 0.733 (30 epochs, not converged), VGG16 head-only 0.981, VGG16 fine-tune 0.993. Notebooks 01, 02, and 03 are committed with outputs. Checkpoints are in Drive under `MyDrive/Projects/animal-classification/<run>/`, not in git.
+
+1. Re-run `notebooks/01_baseline_cnn.ipynb` with `main(epochs=80)` so the baseline converges; commit with outputs. Do not add augmentation or change the architecture.
+2. Test comparison: one notebook that loads the three best checkpoints from Drive and evaluates each once on the test split (baseline `scale=True`, VGG `scale=False`).
+3. Demo with two interfaces, using the fine-tune model.
 
 ## Do not
 

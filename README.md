@@ -136,7 +136,9 @@ The summary after training prints the best epoch with its validation loss and ac
 
 Do not use the test split for this run. If training is killed by the OS, lower the batch size or free RAM first. On CPU an epoch takes about 100 seconds, so run the full 30 epochs with `notebooks/01_baseline_cnn.ipynb` on Colab.
 
-An earlier 5-epoch CPU smoke run saved the last epoch (train accuracy 0.489, val accuracy 0.503) and showed the model was underfit; it is replaced by the 30-epoch best-checkpoint run.
+An earlier 5-epoch CPU smoke run saved the last epoch (train accuracy 0.489, val accuracy 0.503) and showed the model was underfit.
+
+The 30-epoch Colab run (`notebooks/01_baseline_cnn.ipynb`) kept epoch 28 (val loss 0.662, val accuracy 0.733). Training and validation curves were still improving at epoch 30, so the baseline had not converged. Epochs are cheap (about 7 s on a Colab GPU), so a longer run (for example `main(epochs=80)`) is planned before the final comparison.
 
 `make_dataset(split_name, shuffle, scale=True)` scales pixels to `[0, 1]` for this CNN. VGG runs use `scale=False`.
 
@@ -169,7 +171,7 @@ VGG16 is slow on CPU and heats the machine. Use the Colab notebook below for tra
 
 ### Checkpoint policy
 
-All three models (baseline, head-only, fine-tune) keep the checkpoint with the lowest validation loss (`ModelCheckpoint`, `save_best_only=True`). Validation picks the epoch; the final comparison uses the test split once. An earlier 5-epoch run saved the last epoch (val accuracy 0.975 for head-only, 0.988 for fine-tune); it is replaced by the 10-epoch best-checkpoint runs in notebooks 02 and 03.
+All three models (baseline, head-only, fine-tune) keep the checkpoint with the lowest validation loss (`ModelCheckpoint`, `save_best_only=True`). Validation picks the epoch; the final comparison uses the test split once. Earlier runs that saved the last epoch were replaced by the best-checkpoint runs in notebooks 01, 02, and 03.
 
 ## VGG16 fine-tune
 
@@ -188,6 +190,21 @@ python -m src.train_vgg_finetune
 Both stages use 10 epochs, but fine-tune starts from the best head-only checkpoint, so its total training is longer. Differences of about 0.2% on the 592 validation images are within run-to-run noise.
 
 Run it on Colab with `notebooks/03_vgg16_finetune.ipynb`. It reads the head-only checkpoint from `MyDrive/Projects/animal-classification/vgg16_head_only/`, so run notebook 02 first.
+
+## Results so far (validation split)
+
+Colab GPU runs; each checkpoint is the epoch with the lowest validation loss. Full curves, reports, and confusion matrices are in the executed notebooks.
+
+| Model | Epochs run | Best epoch | Val accuracy | Val loss | Notebook |
+|---|---:|---:|---:|---:|---|
+| Custom CNN baseline | 30 | 28 | 0.733 | 0.662 | `01_baseline_cnn.ipynb` |
+| VGG16 head-only (frozen backbone) | 10 | 6 | 0.981 | 0.0575 | `02_vgg16_head_only.ipynb` |
+| VGG16 fine-tune (last 4 `Conv2D`) | 10 (from head-only) | 10 | 0.993 | 0.0216 | `03_vgg16_finetune.ipynb` |
+
+- Baseline: zebra is easy (F1 0.965); buffalo, elephant, and rhino are confused with each other (F1 0.63–0.71). Not converged at 30 epochs.
+- Head-only: 11 of 592 validation images wrong.
+- Fine-tune: 4 of 592 wrong. Head-only validation loss was flat from epoch 6 to 10, so the gain is not only from extra epochs.
+- Differences of about 0.2% on 592 images are within run-to-run noise. These are validation numbers; the test split has not been used yet.
 
 ## Evaluation and figures
 
@@ -215,7 +232,7 @@ Code is edited and smoke-tested locally. Heavy training runs on Colab GPU. Both 
 1. Zip the images: `cd data && zip -r raw.zip raw -x "raw/README.md" "raw/*/.gitkeep"` (zip files are git-ignored).
 2. Upload `raw.zip` to Google Drive at `MyDrive/Projects/animal-classification/raw.zip`.
 3. Push the repository to GitHub (public, so `git clone` works without login).
-4. In Colab, open `notebooks/02_vgg16_head_only.ipynb` (then `03_vgg16_finetune.ipynb`) from GitHub, set the runtime to GPU, and run all cells.
+4. In Colab, open a notebook from GitHub, set the runtime to GPU, and run all cells. Order: `01_baseline_cnn.ipynb` and `02_vgg16_head_only.ipynb` are independent; `03_vgg16_finetune.ipynb` needs the head-only checkpoint from 02.
 
 The first cell detects Colab, clones or pulls the repository, extracts the zip to `/content/data`, and sets `ANIMAL_DATA_ROOT`. The notebook then trains, plots the curves, reports validation metrics, and copies the run folder back to `MyDrive/Projects/animal-classification/`.
 
@@ -228,6 +245,23 @@ After a Colab run, save the executed notebook with its outputs so the figures an
 - In Colab: *File → Save a copy in GitHub*, or *File → Download → Download .ipynb* and place it in `notebooks/`.
 - Commit the notebook with outputs. Checkpoints stay out of git.
 - Run folders stay in Drive. Copy a run's PNG and text files to `docs/public/figures/` if they are needed in the repository.
+
+Drive layout after the runs so far:
+
+```text
+MyDrive/Projects/animal-classification/
+├── raw.zip
+├── baseline_cnn/        # model.keras, history.json, history.png, confusion_matrix_val.png, report_val.txt
+├── vgg16_head_only/     # same files
+└── vgg16_finetune/      # same files
+```
+
+### Continuing on another machine
+
+1. Clone the repository, create the venv, and install `requirements.txt` (see Requirements). `data/splits/split_seed42.json` is in git.
+2. For Colab work, nothing else is needed: the notebooks clone the repository and read `raw.zip` and checkpoints from Drive.
+3. For local work (smoke tests, demo), download the needed `model.keras` files from Drive into `experiments/<run>/model.keras`. Checkpoints are not in git. For raw images, unzip `raw.zip` into `data/` so that `data/raw/<class>/` exists.
+4. Read `AGENTS.md` for rules and the next step.
 
 ## Split snapshot
 
@@ -243,9 +277,9 @@ The same split is intended for every later experiment. Test data is not used for
 
 ## Next work
 
-1. Re-run `notebooks/02_vgg16_head_only.ipynb`, then `03_vgg16_finetune.ipynb`, on Colab (10 epochs each, best checkpoint) and commit both with outputs.
-2. Run `notebooks/01_baseline_cnn.ipynb` on Colab (30 epochs, best checkpoint) and commit it with outputs.
-4. Compare metrics on the held-out test split.
+1. Re-run `notebooks/01_baseline_cnn.ipynb` with `main(epochs=80)` so the baseline converges, and commit it with outputs.
+2. Add a comparison notebook that loads the three best checkpoints from Drive and evaluates them once on the test split (baseline with `scale=True`, VGG with `scale=False`): accuracy, macro F1, confusion matrices, one table.
+3. Build the demo with the fine-tune model (two interfaces, for example an API and a web page).
 
 ## Notes
 

@@ -40,7 +40,9 @@ animal-classification/
 ├── requirements.txt
 ├── data/raw/<class>/
 ├── data/splits/split_seed42.json
-├── notebooks/
+├── notebooks/01_baseline_cnn.ipynb
+├── notebooks/02_vgg16_head_only.ipynb
+├── notebooks/03_vgg16_finetune.ipynb
 ├── src/data_check.py
 ├── src/data_split.py
 ├── src/data_loader.py
@@ -87,7 +89,9 @@ animal-classification/
 - Colab flow: git clone or pull the public repository, extract `MyDrive/Projects/animal-classification/raw.zip` to `/content/data`, set `ANIMAL_DATA_ROOT=/content/data/raw`, train, copy `experiments/<run>/` back to the same Drive folder.
 - `data/splits/split_seed42.json` is tracked, so Colab reuses the same split.
 - `*.zip`, checkpoints, and raw images are git-ignored.
-- Notebook: `notebooks/02_vgg16_head_only.ipynb` runs on both local and Colab. It trains, plots curves, reports validation metrics, and copies the run folder to Drive.
+- Notebooks `01_baseline_cnn`, `02_vgg16_head_only`, and `03_vgg16_finetune` run on both local and Colab. Each trains, plots curves, reports validation metrics, and copies the run folder to Drive. 01 and 02 are independent; 03 needs the head-only checkpoint from 02.
+- Drive layout: `MyDrive/Projects/animal-classification/{raw.zip, baseline_cnn/, vgg16_head_only/, vgg16_finetune/}`; each run folder has `model.keras`, `history.json`, `history.png`, `confusion_matrix_val.png`, `report_val.txt`.
+- Continuing on another machine: clone, venv, `pip install -r requirements.txt`. Colab needs nothing else. For local demo or smoke tests, download the needed `model.keras` from Drive into `experiments/<run>/` and unzip `raw.zip` into `data/`. Checkpoints and images are not in git.
 - After a Colab run, save the executed notebook with its outputs (File → Save a copy in GitHub, or download the .ipynb into `notebooks/`) and commit it with outputs so figures match the code. Checkpoints stay out of git.
 - `src/evaluate.py` provides `plot_history`, `predict_split`, `plot_confusion_matrix`, and `report_text`. Notebooks call these; do not copy plotting code into notebooks.
 - Use the val split while tuning; use the test split once for the final comparison.
@@ -101,8 +105,10 @@ animal-classification/
 - Uses `tf.data` from the saved split, batch size 16, Adam `1e-3`, 30 epochs by default (random initialization needs more epochs than the VGG runs)
 - Output: `experiments/baseline_cnn/model.keras` (best epoch by val loss) and `history.json` (every epoch)
 - Evaluation must call `predict_split(model, split, scale=True)` for the baseline
-- Notebook: `notebooks/01_baseline_cnn.ipynb` (same setup and evaluation cells as 02/03); run it on Colab, since CPU takes about 100 s per epoch
-- The earlier 5-epoch CPU smoke run (last-epoch checkpoint, train acc 0.489, val acc 0.503, underfit) is superseded by the 30-epoch run
+- Notebook: `notebooks/01_baseline_cnn.ipynb` (same setup and evaluation cells as 02/03); run it on Colab (about 7 s per epoch on GPU, about 100 s on CPU)
+- 30-epoch Colab run (committed with outputs): best epoch 28, val acc 0.733, val loss 0.662. Zebra F1 0.965; buffalo, elephant, and rhino are confused with each other (F1 0.63–0.71). Curves were still improving, so it is underfit and not converged.
+- Planned: re-run with `main(epochs=80)` in notebook 01 so the baseline converges before the final comparison. Do not add augmentation or change the architecture; that would change the comparison.
+- The earlier 5-epoch CPU smoke run (last-epoch checkpoint, val acc 0.503) is superseded
 - Loading both full train and val arrays at once previously caused an OOM kill; keep the streaming dataset path
 
 ## VGG16 head-only
@@ -111,8 +117,9 @@ animal-classification/
 - Parameters: trainable 2,052; non-trainable 14,714,688
 - Training entrypoint: `python -m src.train_vgg`, or `src.train_vgg.main(epochs, learning_rate, run_dir)` from a notebook; it returns the Keras history
 - Defaults: 10 epochs, Adam `1e-3`, `scale=False`, output `experiments/vgg16_head_only/` (`model.keras` = best epoch by val loss, `history.json` = all epochs)
-- The earlier 5-epoch run (last-epoch checkpoint, val acc 0.975) is superseded; re-run notebook 02 on Colab to refresh the checkpoint and outputs
+- Colab run (committed with outputs): best epoch 6, val acc 0.981, val loss 0.0575; 11 of 592 wrong. Val loss was flat from epoch 6 to 10 (epochs 6 and 7 differ by 0.0001).
 - If val accuracy stays near chance after one epoch, try learning rate `1e-4`
+
 ## VGG16 fine-tune
 
 - `unfreeze_last_conv_layers(model, num_layers=4)` in `src/model_vgg.py`: freeze the whole `vgg16` backbone, then make the last 4 `Conv2D` layers trainable (`block4_conv3`, `block5_conv1`, `block5_conv2`, `block5_conv3`). Pooling is not counted. Prints layer name, `pretrained:imagenet`, and `trainable`.
@@ -121,6 +128,8 @@ animal-classification/
 - Starts from the best head-only checkpoint (`init_path`), recompiles after unfreezing, Adam `1e-5`, 10 epochs, `scale=False`, output `experiments/vgg16_finetune/` (best epoch by val loss).
 - On Colab, `init_path` points to `MyDrive/Projects/animal-classification/vgg16_head_only/model.keras`. Run notebook 02 before 03.
 - Same epochs per stage (10 and 10), but fine-tune starts from the head-only result, so its total is longer; note this in comparisons. Differences of about 0.2% on 592 val images are noise.
+- Colab run (committed with outputs): best epoch 10, val acc 0.993, val loss 0.0216; 4 of 592 wrong. It beats head-only by 7 images, above noise, and head-only val loss was already flat, so the gain is not only from extra epochs. Val loss was still improving at epoch 10.
+- Optional control if time allows: continue head-only for 10 more epochs into a separate run folder to match total epochs.
 - Notebook: `notebooks/03_vgg16_finetune.ipynb` (same setup and evaluation cells as 02, plus a head-only vs fine-tune table).
 
 ## Model plan
@@ -154,19 +163,25 @@ Done:
 - dataset loader and 224 resize
 - custom CNN architecture
 - memory-safe baseline training script
-- baseline script with best-checkpoint policy, 30 epochs, parameterized `main` (`src/train_baseline.py`) and `notebooks/01_baseline_cnn.ipynb`
-- local 5-epoch smoke checkpoint `experiments/baseline_cnn/model.keras` (git-ignored, val acc 0.503, superseded)
-- VGG16 head-only (val acc 0.981, best epoch 6) and fine-tune (val acc 0.993, best epoch 10) Colab runs with best checkpoints, notebooks 02 and 03 committed with outputs
 - VGG16 head-only model and training script (`src/model_vgg.py`, `src/train_vgg.py`)
 - VGG16 fine-tune code (`unfreeze_last_conv_layers`, `src/train_vgg_finetune.py`)
-- hybrid local/Colab notebooks 01, 02, and 03
+- hybrid local/Colab notebooks 01, 02, and 03, all run on Colab and committed with outputs
 - evaluation helpers in `src/evaluate.py` and evaluation cells in each notebook
+- best-checkpoint policy for all three models
+
+Validation results so far (best epoch by val loss):
+
+| Model | Epochs | Best epoch | Val acc | Val loss |
+|---|---:|---:|---:|---:|
+| Baseline CNN | 30 | 28 | 0.733 | 0.662 |
+| VGG16 head-only | 10 | 6 | 0.981 | 0.0575 |
+| VGG16 fine-tune | 10 (from head-only) | 10 | 0.993 | 0.0216 |
 
 Not finished:
 
-- run `notebooks/01_baseline_cnn.ipynb` on Colab (30 epochs, best checkpoint) and commit it with outputs
-- evaluation comparison on the test split (baseline, head-only, fine-tune; test used once)
-- multi-interface demo
+- re-run `notebooks/01_baseline_cnn.ipynb` with `main(epochs=80)` so the baseline converges (planned, not yet done), commit with outputs
+- test-split comparison: one notebook that loads the three best checkpoints from Drive and evaluates each once (baseline `scale=True`, VGG `scale=False`): accuracy, macro F1, confusion matrices, one table, saved as JSON and PNG
+- multi-interface demo with the fine-tune model (two interfaces, for example API and web)
 
 ## Git
 
@@ -176,4 +191,8 @@ Not finished:
 
 ## Next step
 
-Push the repository, then run `notebooks/01_baseline_cnn.ipynb` on Colab GPU (30 epochs, best checkpoint by val loss). Save the executed notebook with outputs and commit it. Reuse `data/splits/split_seed42.json`. Do not rebuild the split. Then evaluate the three best checkpoints once on the test split, in one comparison notebook, and start the demo with the fine-tune model.
+1. In `notebooks/01_baseline_cnn.ipynb`, change the train cell to `main(epochs=80)`, run it on Colab GPU, and commit it with outputs (about 10 minutes). Check that val loss flattens; if it is still falling, raise the epochs once more.
+2. Write the test comparison notebook (`notebooks/04_compare_test.ipynb`) and run it once on Colab.
+3. Build the demo with the fine-tune model; download `vgg16_finetune/model.keras` from Drive.
+
+Reuse `data/splits/split_seed42.json`. Do not rebuild the split. Do not use the test split for tuning.
