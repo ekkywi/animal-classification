@@ -19,7 +19,8 @@ animal-classification/
 │   ├── raw/                 # class folders, images not stored in git
 │   └── splits/              # reproducible split manifests
 ├── notebooks/
-│   └── 02_vgg16_head_only.ipynb
+│   ├── 02_vgg16_head_only.ipynb
+│   └── 03_vgg16_finetune.ipynb
 ├── src/
 │   ├── data_check.py
 │   ├── data_split.py
@@ -28,6 +29,7 @@ animal-classification/
 │   ├── train_baseline.py
 │   ├── model_vgg.py
 │   ├── train_vgg.py
+│   ├── train_vgg_finetune.py
 │   └── evaluate.py
 ├── experiments/
 └── docs/
@@ -159,7 +161,25 @@ python -m src.train_vgg
 
 VGG16 is slow on CPU and heats the machine. Use the Colab notebook below for training.
 
-First Colab run (GPU, 5 epochs): train accuracy 0.954, val accuracy 0.976, val loss 0.085.
+Colab run saved in `notebooks/02_vgg16_head_only.ipynb` (GPU, 5 epochs): train accuracy 0.959, val accuracy 0.975, val loss 0.083.
+
+## VGG16 fine-tune
+
+`unfreeze_last_conv_layers(model, num_layers=4)` in `src/model_vgg.py` freezes the whole backbone, then makes the last 4 `Conv2D` layers trainable: `block4_conv3`, `block5_conv1`, `block5_conv2`, `block5_conv3`. Pooling layers have no weights and are not counted. It prints each backbone layer with its pretrained status and `trainable` flag.
+
+Expected trainable parameters after unfreezing: 9,441,284 (four 512-channel convolutions plus the 2,052-parameter head).
+
+Train from the head-only checkpoint with a smaller learning rate:
+
+```bash
+python -m src.train_vgg_finetune
+```
+
+`main(epochs, learning_rate, init_path, run_dir)` in `src/train_vgg_finetune.py` loads `init_path`, unfreezes the layers, recompiles, trains, and returns the Keras history. Defaults: 10 epochs, Adam `1e-5`, init `experiments/vgg16_head_only/model.keras`, output `experiments/vgg16_finetune/` (`model.keras`, `history.json`).
+
+Fine-tune continues from the head-only checkpoint, so it has more total epochs than the head-only run. Differences of about 0.2% on the 592 validation images are within run-to-run noise.
+
+Run it on Colab with `notebooks/03_vgg16_finetune.ipynb`. It reads the head-only checkpoint from `MyDrive/Projects/animal-classification/vgg16_head_only/`, so run notebook 02 first.
 
 ## Evaluation and figures
 
@@ -170,7 +190,7 @@ First Colab run (GPU, 5 epochs): train accuracy 0.954, val accuracy 0.976, val l
 - `plot_confusion_matrix(y_true, y_pred, class_names, save_path)`: confusion matrix heatmap
 - `report_text(y_true, y_pred, class_names)`: per-class precision, recall, and F1
 
-The VGG notebook writes these files next to the checkpoint:
+The VGG notebooks (02 and 03) write these files next to the checkpoint:
 
 - `history.png`
 - `confusion_matrix_val.png`
@@ -185,7 +205,7 @@ Code is edited and smoke-tested locally. Heavy training runs on Colab GPU. Both 
 1. Zip the images: `cd data && zip -r raw.zip raw -x "raw/README.md" "raw/*/.gitkeep"` (zip files are git-ignored).
 2. Upload `raw.zip` to Google Drive at `MyDrive/Projects/animal-classification/raw.zip`.
 3. Push the repository to GitHub (public, so `git clone` works without login).
-4. In Colab, open `notebooks/02_vgg16_head_only.ipynb` from GitHub, set the runtime to GPU, and run all cells.
+4. In Colab, open `notebooks/02_vgg16_head_only.ipynb` (then `03_vgg16_finetune.ipynb`) from GitHub, set the runtime to GPU, and run all cells.
 
 The first cell detects Colab, clones or pulls the repository, extracts the zip to `/content/data`, and sets `ANIMAL_DATA_ROOT`. The notebook then trains, plots the curves, reports validation metrics, and copies the run folder back to `MyDrive/Projects/animal-classification/`.
 
@@ -213,8 +233,8 @@ The same split is intended for every later experiment. Test data is not used for
 
 ## Next work
 
-1. Run VGG16 head-only training on Colab and keep the checkpoint.
-2. Fine-tune the last 4 VGG16 `Conv2D` layers with a smaller learning rate.
+1. Run `notebooks/03_vgg16_finetune.ipynb` on Colab and commit it with outputs.
+2. Compare head-only and fine-tune on the validation split.
 3. Optionally train the baseline CNN for more epochs for a fairer comparison.
 4. Compare metrics on the held-out test split.
 

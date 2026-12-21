@@ -12,7 +12,7 @@ description: Continues the animal-classification TensorFlow project from its sav
 3. `data/raw/README.md`
 4. `src/data_loader.py` for image loading and resize behavior
 5. `src/model_cnn.py` and `src/train_baseline.py` for the baseline CNN
-6. `src/model_vgg.py`, `src/train_vgg.py`, `src/evaluate.py`, and `notebooks/02_vgg16_head_only.ipynb` for VGG16 head-only, evaluation helpers, and the local/Colab workflow
+6. `src/model_vgg.py`, `src/train_vgg.py`, `src/train_vgg_finetune.py`, `src/evaluate.py`, and `notebooks/02_vgg16_head_only.ipynb` / `03_vgg16_finetune.ipynb` for VGG16 head-only, fine-tune, evaluation helpers, and the local/Colab workflow
 7. `src/data_check.py` and `src/data_split.py` only if data or split questions appear
 
 If `docs/internal/PROGRESS.md` exists on this machine, read it for local status. Do not copy internal notes into public files.
@@ -32,8 +32,8 @@ If `docs/internal/PROGRESS.md` exists on this machine, read it for local status.
 ## Current unfinished work
 
 1. Baseline checkpoint exists locally (val acc 0.503 after 5 epochs); a longer run is optional.
-2. VGG16 ImageNet, new 4-class head, frozen backbone: done on Colab (val acc 0.976). Re-run the notebook to commit a version with outputs.
-3. VGG16 ImageNet, fine-tune last 4 `Conv2D` layers.
+2. VGG16 ImageNet, new 4-class head, frozen backbone: done on Colab (val acc 0.975), notebook committed with outputs.
+3. VGG16 ImageNet, fine-tune last 4 `Conv2D` layers: code and notebook 03 ready; run on Colab and commit with outputs.
 4. Test metrics and comparison.
 5. Demo with two interfaces.
 

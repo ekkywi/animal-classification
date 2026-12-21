@@ -48,6 +48,7 @@ animal-classification/
 ├── src/train_baseline.py
 ├── src/model_vgg.py
 ├── src/train_vgg.py
+├── src/train_vgg_finetune.py
 ├── src/evaluate.py
 ├── experiments/
 └── docs/public/
@@ -101,8 +102,19 @@ animal-classification/
 - Parameters: trainable 2,052; non-trainable 14,714,688
 - Training entrypoint: `python -m src.train_vgg`, or `src.train_vgg.main(epochs, learning_rate, run_dir)` from a notebook; it returns the Keras history
 - Defaults: 5 epochs, Adam `1e-3`, `scale=False`, output `experiments/vgg16_head_only/` (`model.keras`, `history.json`)
-- First Colab GPU run (5 epochs): train acc 0.954, val acc 0.976, val loss 0.085
+- Colab GPU run saved in notebook 02 (5 epochs): train acc 0.959, val acc 0.975, val loss 0.083
 - If val accuracy stays near chance after one epoch, try learning rate `1e-4`
+- Colab run with outputs: val acc 0.975 (report in `notebooks/02_vgg16_head_only.ipynb`); lowest per-class precision is elephant
+
+## VGG16 fine-tune
+
+- `unfreeze_last_conv_layers(model, num_layers=4)` in `src/model_vgg.py`: freeze the whole `vgg16` backbone, then make the last 4 `Conv2D` layers trainable (`block4_conv3`, `block5_conv1`, `block5_conv2`, `block5_conv3`). Pooling is not counted. Prints layer name, `pretrained:imagenet`, and `trainable`.
+- Trainable params after unfreezing: 9,441,284. If the count is 2,052 the unfreeze did not apply.
+- Training entrypoint: `python -m src.train_vgg_finetune`, or `src.train_vgg_finetune.main(epochs, learning_rate, init_path, run_dir)` from a notebook; it returns the Keras history.
+- Starts from the head-only checkpoint (`init_path`), recompiles after unfreezing, Adam `1e-5`, 10 epochs, `scale=False`, output `experiments/vgg16_finetune/`.
+- On Colab, `init_path` points to `MyDrive/Projects/animal-classification/vgg16_head_only/model.keras`.
+- Fine-tune has more total epochs than head-only; note this in comparisons. Differences of about 0.2% on 592 val images are noise.
+- Notebook: `notebooks/03_vgg16_finetune.ipynb` (same setup and evaluation cells as 02, plus a head-only vs fine-tune table).
 
 ## Model plan
 
@@ -138,13 +150,13 @@ Done:
 - baseline checkpoint `experiments/baseline_cnn/model.keras` (local, git-ignored; val acc 0.503 after 5 epochs)
 - VGG16 head-only model and training script (`src/model_vgg.py`, `src/train_vgg.py`)
 - hybrid local/Colab notebook `notebooks/02_vgg16_head_only.ipynb`
-- VGG16 head-only run on Colab (val acc 0.976), checkpoint in Drive
+- VGG16 head-only run on Colab (val acc 0.975), checkpoint in Drive, executed notebook committed with outputs
 - evaluation helpers in `src/evaluate.py` and evaluation cells in the notebook
+- VGG16 fine-tune code (`unfreeze_last_conv_layers`, `src/train_vgg_finetune.py`) and `notebooks/03_vgg16_finetune.ipynb`
 
 Not finished:
 
-- executed notebook with outputs (curves, confusion matrix) committed from a Colab run
-- VGG16 fine-tune of the last 4 `Conv2D` layers
+- VGG16 fine-tune run on Colab, saved with outputs
 - longer baseline run
 - evaluation comparison on the test split
 - multi-interface demo
@@ -157,4 +169,4 @@ Not finished:
 
 ## Next step
 
-Push the repository and re-run `notebooks/02_vgg16_head_only.ipynb` on Colab GPU so the executed notebook has curves, confusion matrix, and report; save it with outputs and commit it. Reuse `data/splits/split_seed42.json`. Do not rebuild the split. Then write the fine-tune model (last 4 `Conv2D` layers trainable, smaller learning rate, initialized from the head-only checkpoint) and its notebook.
+Push the repository and run `notebooks/03_vgg16_finetune.ipynb` on Colab GPU (the head-only checkpoint must be in Drive). Save the executed notebook with outputs and commit it. Reuse `data/splits/split_seed42.json`. Do not rebuild the split. Then run a longer baseline for a fairer comparison, evaluate all three models once on the test split, and start the demo.
