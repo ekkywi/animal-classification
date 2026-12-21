@@ -46,6 +46,8 @@ animal-classification/
 ├── src/data_loader.py
 ├── src/model_cnn.py
 ├── src/train_baseline.py
+├── src/model_vgg.py
+├── src/train_vgg.py
 ├── experiments/
 └── docs/public/
 ```
@@ -66,6 +68,17 @@ animal-classification/
 - Do not reshuffle split membership in the loader.
 - Baseline CNN may keep `[0, 1]` scaling. VGG ImageNet must use matching ImageNet preprocessing at train and inference time.
 - Training must not load the full train and val arrays into RAM on low-memory machines. Use the `tf.data` path in `src/train_baseline.py`.
+- `DATA_ROOT` in `src/data_loader.py` reads `ANIMAL_DATA_ROOT` (default `data/raw`). Set it before importing `src` modules.
+- `make_dataset(split, shuffle, scale=True)` in `src/train_baseline.py`: `scale=True` gives `[0, 1]` for the baseline CNN; `scale=False` keeps `[0, 255]` for VGG. Use the same `scale` for train, val, test, and demo inference.
+
+## Local and Colab workflow
+
+- Code is edited and smoke-tested locally. Heavy training (VGG) runs on Colab GPU; local CPU overheats (about 91 °C) on VGG16.
+- `src/` is the single source of truth. Notebooks only set paths and call functions such as `src.train_vgg.main(epochs, learning_rate, run_dir)`.
+- Colab flow: git clone or pull the public repository, extract `MyDrive/Projects/animal-classification/raw.zip` to `/content/data`, set `ANIMAL_DATA_ROOT=/content/data/raw`, train, copy `experiments/<run>/` back to the same Drive folder.
+- `data/splits/split_seed42.json` is tracked, so Colab reuses the same split.
+- `*.zip`, checkpoints, and raw images are git-ignored.
+- Notebook: `notebooks/02_vgg16_head_only.ipynb` runs on both local and Colab. Clear outputs before committing.
 
 ## Baseline CNN
 
@@ -75,7 +88,16 @@ animal-classification/
 - Training entrypoint: `python -m src.train_baseline`
 - Uses `tf.data` from the saved split, batch size 16, Adam `1e-3`, 5 epochs for the first smoke run
 - Output checkpoint: `experiments/baseline_cnn/model.keras`
+- First smoke run (5 epochs, CPU): train acc 0.489, val acc 0.503; underfit, so a longer run (for example 25–30 epochs, Colab) is planned for a fairer comparison
 - Loading both full train and val arrays at once previously caused an OOM kill; keep the streaming dataset path
+
+## VGG16 head-only
+
+- Architecture: `src/model_vgg.py` (`build_vgg16_head_only`): `vgg16.preprocess_input` inside the model, frozen VGG16 backbone, GlobalAveragePooling → Dropout 0.3 → Dense 4 softmax
+- Parameters: trainable 2,052; non-trainable 14,714,688
+- Training entrypoint: `python -m src.train_vgg`, or `src.train_vgg.main(epochs, learning_rate, run_dir)` from a notebook
+- Defaults: 5 epochs, Adam `1e-3`, `scale=False`, output `experiments/vgg16_head_only/model.keras`
+- If val accuracy stays near chance after one epoch, try learning rate `1e-4`
 
 ## Model plan
 
@@ -108,12 +130,16 @@ Done:
 - dataset loader and 224 resize
 - custom CNN architecture
 - memory-safe baseline training script
+- baseline checkpoint `experiments/baseline_cnn/model.keras` (local, git-ignored; val acc 0.503 after 5 epochs)
+- VGG16 head-only model and training script (`src/model_vgg.py`, `src/train_vgg.py`)
+- hybrid local/Colab notebook `notebooks/02_vgg16_head_only.ipynb`
 
 Not finished:
 
-- successful baseline checkpoint in `experiments/baseline_cnn/`
-- VGG experiments
-- evaluation comparison
+- VGG16 head-only run on Colab
+- VGG16 fine-tune of the last 4 `Conv2D` layers
+- longer baseline run
+- evaluation comparison on the test split
 - multi-interface demo
 
 ## Git
@@ -124,4 +150,4 @@ Not finished:
 
 ## Next step
 
-Run `python -m src.train_baseline` until `experiments/baseline_cnn/model.keras` exists. Reuse `data/splits/split_seed42.json`. Do not rebuild the split. After the baseline checkpoint is saved, continue with VGG16 ImageNet head-only training.
+Push the repository, upload `raw.zip` to Drive, and run `notebooks/02_vgg16_head_only.ipynb` on Colab GPU. Reuse `data/splits/split_seed42.json`. Do not rebuild the split. After the head-only checkpoint is saved, write the fine-tune model (last 4 `Conv2D` layers trainable, smaller learning rate) and its notebook.

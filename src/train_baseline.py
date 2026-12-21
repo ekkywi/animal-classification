@@ -13,15 +13,17 @@ LEARNING_RATE = 1e-3
 SEED = 42
 
 
-def load_one(path, label):
+def load_one(path, label, scale: bool = True):
     image = tf.io.read_file(path)
     image = tf.io.decode_jpeg(image, channels=3)
     image = tf.image.resize(image, [IMAGE_SIZE, IMAGE_SIZE])
-    image = tf.cast(image, tf.float32) / 255.0
+    image = tf.cast(image, tf.float32)
+    if scale:
+        image = image / 255.0
     return image, label
 
 
-def make_dataset(split_name: str, shuffle: bool) -> tf.data.Dataset:
+def make_dataset(split_name: str, shuffle: bool, scale: bool = True) -> tf.data.Dataset:
     payload = load_split()
     items = payload["splits"][split_name]
     paths = [str((DATA_ROOT / item["path"]).resolve()) for item in items]
@@ -30,7 +32,10 @@ def make_dataset(split_name: str, shuffle: bool) -> tf.data.Dataset:
     ds = tf.data.Dataset.from_tensor_slices((paths, labels))
     if shuffle:
         ds = ds.shuffle(buffer_size=len(paths), seed=SEED, reshuffle_each_iteration=True)
-    ds = ds.map(load_one, num_parallel_calls=tf.data.AUTOTUNE)
+    ds = ds.map(
+        lambda p, l: load_one(p, l, scale),
+        num_parallel_calls=tf.data.AUTOTUNE,
+    )
     ds = ds.batch(BATCH_SIZE).prefetch(tf.data.AUTOTUNE)
     return ds
 

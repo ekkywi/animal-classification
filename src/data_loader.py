@@ -1,10 +1,11 @@
 from pathlib import Path
 import json
+import os
 
 import numpy as np
 from PIL import Image
 
-DATA_ROOT = Path("data/raw")
+DATA_ROOT = Path(os.environ.get("ANIMAL_DATA_ROOT", "data/raw"))
 SPLIT_PATH = Path("data/splits/split_seed42.json")
 IMAGE_SIZE = 224
 

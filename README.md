@@ -19,12 +19,15 @@ animal-classification/
 │   ├── raw/                 # class folders, images not stored in git
 │   └── splits/              # reproducible split manifests
 ├── notebooks/
+│   └── 02_vgg16_head_only.ipynb
 ├── src/
 │   ├── data_check.py
 │   ├── data_split.py
 │   ├── data_loader.py
 │   ├── model_cnn.py
-│   └── train_baseline.py
+│   ├── train_baseline.py
+│   ├── model_vgg.py
+│   └── train_vgg.py
 ├── experiments/
 └── docs/
     └── public/
@@ -62,6 +65,12 @@ Class folder names:
 Source, license, and local checks: `data/raw/README.md`.
 
 A reproducible split is stored at `data/splits/split_seed42.json`.
+
+The data root defaults to `data/raw`. Set `ANIMAL_DATA_ROOT` to read images from another location, for example on Colab:
+
+```bash
+ANIMAL_DATA_ROOT=/content/data/raw python -m src.train_vgg
+```
 
 ## Current scripts
 
@@ -120,6 +129,45 @@ Default smoke settings:
 
 Do not use the test split for this run. If training is killed by the OS, lower the batch size or free RAM first.
 
+First smoke run (5 epochs, CPU): train accuracy 0.489, val accuracy 0.503. The model is still underfit; a longer run is planned for the comparison.
+
+`make_dataset(split_name, shuffle, scale=True)` scales pixels to `[0, 1]` for this CNN. VGG runs use `scale=False`.
+
+## VGG16 head-only
+
+Inspect the model (downloads ImageNet weights on first use):
+
+```bash
+python -m src.model_vgg
+```
+
+Expected: trainable params 2,052; non-trainable params 14,714,688.
+
+The model takes raw pixels in `[0, 255]` and applies `vgg16.preprocess_input` inside the graph, so train, evaluation, and inference share the same preprocessing.
+
+Train the new head with the backbone frozen:
+
+```bash
+python -m src.train_vgg
+```
+
+`main(epochs, learning_rate, run_dir)` in `src/train_vgg.py` takes parameters. Defaults: 5 epochs, Adam `1e-3`, output `experiments/vgg16_head_only/model.keras`.
+
+VGG16 is slow on CPU and heats the machine. Use the Colab notebook below for training.
+
+## Local and Colab workflow
+
+Code is edited and smoke-tested locally. Heavy training runs on Colab GPU. Both use the same `src/` code; notebooks only set up paths and call it.
+
+1. Zip the images: `cd data && zip -r raw.zip raw -x "raw/README.md" "raw/*/.gitkeep"` (zip files are git-ignored).
+2. Upload `raw.zip` to Google Drive at `MyDrive/Projects/animal-classification/raw.zip`.
+3. Push the repository to GitHub (public, so `git clone` works without login).
+4. In Colab, open `notebooks/02_vgg16_head_only.ipynb` from GitHub, set the runtime to GPU, and run all cells.
+
+The first cell detects Colab, clones or pulls the repository, extracts the zip to `/content/data`, and sets `ANIMAL_DATA_ROOT`. Outputs are copied back to `MyDrive/Projects/animal-classification/`.
+
+Locally, the same notebook runs from the repository root with no changes.
+
 ## Split snapshot
 
 After duplicate removal, 3951 images remain.
@@ -134,9 +182,9 @@ The same split is intended for every later experiment. Test data is not used for
 
 ## Next work
 
-1. Finish the custom CNN baseline training run and keep the checkpoint.
-2. Train VGG16 ImageNet with a replaced head and frozen backbone.
-3. Fine-tune the last VGG16 convolutional layers.
+1. Run VGG16 head-only training on Colab and keep the checkpoint.
+2. Fine-tune the last 4 VGG16 `Conv2D` layers with a smaller learning rate.
+3. Optionally train the baseline CNN for more epochs for a fairer comparison.
 4. Compare metrics on the held-out test split.
 
 ## Notes
