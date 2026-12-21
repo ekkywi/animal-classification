@@ -48,6 +48,7 @@ animal-classification/
 ├── src/train_baseline.py
 ├── src/model_vgg.py
 ├── src/train_vgg.py
+├── src/evaluate.py
 ├── experiments/
 └── docs/public/
 ```
@@ -78,7 +79,10 @@ animal-classification/
 - Colab flow: git clone or pull the public repository, extract `MyDrive/Projects/animal-classification/raw.zip` to `/content/data`, set `ANIMAL_DATA_ROOT=/content/data/raw`, train, copy `experiments/<run>/` back to the same Drive folder.
 - `data/splits/split_seed42.json` is tracked, so Colab reuses the same split.
 - `*.zip`, checkpoints, and raw images are git-ignored.
-- Notebook: `notebooks/02_vgg16_head_only.ipynb` runs on both local and Colab. Clear outputs before committing.
+- Notebook: `notebooks/02_vgg16_head_only.ipynb` runs on both local and Colab. It trains, plots curves, reports validation metrics, and copies the run folder to Drive.
+- After a Colab run, save the executed notebook with its outputs (File → Save a copy in GitHub, or download the .ipynb into `notebooks/`) and commit it with outputs so figures match the code. Checkpoints stay out of git.
+- `src/evaluate.py` provides `plot_history`, `predict_split`, `plot_confusion_matrix`, and `report_text`. Notebooks call these; do not copy plotting code into notebooks.
+- Use the val split while tuning; use the test split once for the final comparison.
 
 ## Baseline CNN
 
@@ -95,8 +99,9 @@ animal-classification/
 
 - Architecture: `src/model_vgg.py` (`build_vgg16_head_only`): `vgg16.preprocess_input` inside the model, frozen VGG16 backbone, GlobalAveragePooling → Dropout 0.3 → Dense 4 softmax
 - Parameters: trainable 2,052; non-trainable 14,714,688
-- Training entrypoint: `python -m src.train_vgg`, or `src.train_vgg.main(epochs, learning_rate, run_dir)` from a notebook
-- Defaults: 5 epochs, Adam `1e-3`, `scale=False`, output `experiments/vgg16_head_only/model.keras`
+- Training entrypoint: `python -m src.train_vgg`, or `src.train_vgg.main(epochs, learning_rate, run_dir)` from a notebook; it returns the Keras history
+- Defaults: 5 epochs, Adam `1e-3`, `scale=False`, output `experiments/vgg16_head_only/` (`model.keras`, `history.json`)
+- First Colab GPU run (5 epochs): train acc 0.954, val acc 0.976, val loss 0.085
 - If val accuracy stays near chance after one epoch, try learning rate `1e-4`
 
 ## Model plan
@@ -133,10 +138,12 @@ Done:
 - baseline checkpoint `experiments/baseline_cnn/model.keras` (local, git-ignored; val acc 0.503 after 5 epochs)
 - VGG16 head-only model and training script (`src/model_vgg.py`, `src/train_vgg.py`)
 - hybrid local/Colab notebook `notebooks/02_vgg16_head_only.ipynb`
+- VGG16 head-only run on Colab (val acc 0.976), checkpoint in Drive
+- evaluation helpers in `src/evaluate.py` and evaluation cells in the notebook
 
 Not finished:
 
-- VGG16 head-only run on Colab
+- executed notebook with outputs (curves, confusion matrix) committed from a Colab run
 - VGG16 fine-tune of the last 4 `Conv2D` layers
 - longer baseline run
 - evaluation comparison on the test split
@@ -150,4 +157,4 @@ Not finished:
 
 ## Next step
 
-Push the repository, upload `raw.zip` to Drive, and run `notebooks/02_vgg16_head_only.ipynb` on Colab GPU. Reuse `data/splits/split_seed42.json`. Do not rebuild the split. After the head-only checkpoint is saved, write the fine-tune model (last 4 `Conv2D` layers trainable, smaller learning rate) and its notebook.
+Push the repository and re-run `notebooks/02_vgg16_head_only.ipynb` on Colab GPU so the executed notebook has curves, confusion matrix, and report; save it with outputs and commit it. Reuse `data/splits/split_seed42.json`. Do not rebuild the split. Then write the fine-tune model (last 4 `Conv2D` layers trainable, smaller learning rate, initialized from the head-only checkpoint) and its notebook.

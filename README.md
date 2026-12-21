@@ -27,7 +27,8 @@ animal-classification/
 │   ├── model_cnn.py
 │   ├── train_baseline.py
 │   ├── model_vgg.py
-│   └── train_vgg.py
+│   ├── train_vgg.py
+│   └── evaluate.py
 ├── experiments/
 └── docs/
     └── public/
@@ -151,9 +152,31 @@ Train the new head with the backbone frozen:
 python -m src.train_vgg
 ```
 
-`main(epochs, learning_rate, run_dir)` in `src/train_vgg.py` takes parameters. Defaults: 5 epochs, Adam `1e-3`, output `experiments/vgg16_head_only/model.keras`.
+`main(epochs, learning_rate, run_dir)` in `src/train_vgg.py` takes parameters and returns the Keras history. Defaults: 5 epochs, Adam `1e-3`, output `experiments/vgg16_head_only/`:
+
+- `model.keras`
+- `history.json`
 
 VGG16 is slow on CPU and heats the machine. Use the Colab notebook below for training.
+
+First Colab run (GPU, 5 epochs): train accuracy 0.954, val accuracy 0.976, val loss 0.085.
+
+## Evaluation and figures
+
+`src/evaluate.py` holds the plotting and metric helpers used by the notebooks:
+
+- `plot_history(history, save_path)`: train/val accuracy and loss per epoch
+- `predict_split(model, split_name, scale)`: predictions for a whole split in split order
+- `plot_confusion_matrix(y_true, y_pred, class_names, save_path)`: confusion matrix heatmap
+- `report_text(y_true, y_pred, class_names)`: per-class precision, recall, and F1
+
+The VGG notebook writes these files next to the checkpoint:
+
+- `history.png`
+- `confusion_matrix_val.png`
+- `report_val.txt`
+
+Use the validation split while tuning. Use the test split once, for the final comparison.
 
 ## Local and Colab workflow
 
@@ -164,9 +187,17 @@ Code is edited and smoke-tested locally. Heavy training runs on Colab GPU. Both 
 3. Push the repository to GitHub (public, so `git clone` works without login).
 4. In Colab, open `notebooks/02_vgg16_head_only.ipynb` from GitHub, set the runtime to GPU, and run all cells.
 
-The first cell detects Colab, clones or pulls the repository, extracts the zip to `/content/data`, and sets `ANIMAL_DATA_ROOT`. Outputs are copied back to `MyDrive/Projects/animal-classification/`.
+The first cell detects Colab, clones or pulls the repository, extracts the zip to `/content/data`, and sets `ANIMAL_DATA_ROOT`. The notebook then trains, plots the curves, reports validation metrics, and copies the run folder back to `MyDrive/Projects/animal-classification/`.
 
 Locally, the same notebook runs from the repository root with no changes.
+
+### Keeping run results
+
+After a Colab run, save the executed notebook with its outputs so the figures and numbers stay tied to the code that produced them:
+
+- In Colab: *File → Save a copy in GitHub*, or *File → Download → Download .ipynb* and place it in `notebooks/`.
+- Commit the notebook with outputs. Checkpoints stay out of git.
+- Run folders stay in Drive. Copy a run's PNG and text files to `docs/public/figures/` if they are needed in the repository.
 
 ## Split snapshot
 
