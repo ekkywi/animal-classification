@@ -17,7 +17,7 @@ def plot_history(history: dict, save_path: Path | None = None) -> None:
 
     axes[0].plot(epochs, history["accuracy"], label="train")
     axes[0].plot(epochs, history["val_accuracy"], label="val")
-    axes[0].set_title("Accuracy")
+    axes[0].set_title("Akurasi")
     axes[0].set_xlabel("Epoch")
     axes[0].legend()
 
@@ -64,9 +64,9 @@ def plot_confusion_matrix(
         yticklabels=class_names,
         ax=ax,
     )
-    ax.set_xlabel("Predicted")
-    ax.set_ylabel("True")
-    ax.set_title("Confusion matrix")
+    ax.set_xlabel("Prediksi")
+    ax.set_ylabel("Aktual")
+    ax.set_title("Matriks konfusi")
 
     fig.tight_layout()
     if save_path is not None:

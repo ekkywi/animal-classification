@@ -38,6 +38,6 @@ def load_split_arrays(split_name: str) -> tuple[np.ndarray, np.ndarray]:
 
 if __name__ == "__main__":
     x_train, y_train = load_split_arrays("train")
-    print("train images:", x_train.shape)
-    print("train labels:", y_train.shape)
-    print("label min/max:", y_train.min(), y_train.max())
+    print("gambar train:", x_train.shape)
+    print("label train:", y_train.shape)
+    print("label min/maks:", y_train.min(), y_train.max())

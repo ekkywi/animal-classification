@@ -28,7 +28,7 @@ def main(
         loss="sparse_categorical_crossentropy",
         metrics=["accuracy"],
     )
-    print("trainable params:", sum(w.shape.num_elements() for w in model.trainable_weights))
+    print("parameter trainable:", sum(w.shape.num_elements() for w in model.trainable_weights))
 
     run_dir.mkdir(parents=True, exist_ok=True)
 
@@ -51,10 +51,10 @@ def main(
     )
     val_loss = history.history["val_loss"]
     best = val_loss.index(min(val_loss))
-    print("saved best:", run_dir / "model.keras")
-    print("best epoch:", best + 1)
-    print("val loss at best:", val_loss[best])
-    print("val acc at best:", history.history["val_accuracy"][best])
+    print("checkpoint terbaik:", run_dir / "model.keras")
+    print("epoch terbaik:", best + 1)
+    print("val loss terbaik:", val_loss[best])
+    print("val acc terbaik:", history.history["val_accuracy"][best])
     return history
 
 

@@ -99,9 +99,9 @@ python src/data_loader.py
 Recorded smoke-test output:
 
 ```text
-train images: (2767, 224, 224, 3)
-train labels: (2767,)
-label min/max: 0 3
+gambar train: (2767, 224, 224, 3)
+label train: (2767,)
+label min/maks: 0 3
 ```
 
 `src/data_loader.py` keeps the saved train/val/test membership. It currently loads a full split into memory and is useful for smoke tests. Training should not load every image at once on machines with limited RAM.
