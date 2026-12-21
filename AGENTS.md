@@ -73,6 +73,13 @@ animal-classification/
 - `DATA_ROOT` in `src/data_loader.py` reads `ANIMAL_DATA_ROOT` (default `data/raw`). Set it before importing `src` modules.
 - `make_dataset(split, shuffle, scale=True)` in `src/train_baseline.py`: `scale=True` gives `[0, 1]` for the baseline CNN; `scale=False` keeps `[0, 255]` for VGG. Use the same `scale` for train, val, test, and demo inference.
 
+## Checkpoint policy
+
+- Every model keeps the checkpoint with the lowest validation loss (`ModelCheckpoint(monitor="val_loss", save_best_only=True)`), not the last epoch. `history.json` still holds every epoch, and the training summary prints the best epoch.
+- Do not call `model.save` after `fit` to the same path; it would overwrite the best checkpoint with the last epoch.
+- Use the same policy for baseline, head-only, and fine-tune so the comparison is fair. The baseline script `train_baseline.py` still saves the last epoch and must be updated when the longer baseline run is built.
+- Validation picks the epoch. The final comparison numbers come from the test split, used once. State the best epoch in the report.
+
 ## Local and Colab workflow
 
 - Code is edited and smoke-tested locally. Heavy training (VGG) runs on Colab GPU; local CPU overheats (about 91 °C) on VGG16.
@@ -101,19 +108,17 @@ animal-classification/
 - Architecture: `src/model_vgg.py` (`build_vgg16_head_only`): `vgg16.preprocess_input` inside the model, frozen VGG16 backbone, GlobalAveragePooling → Dropout 0.3 → Dense 4 softmax
 - Parameters: trainable 2,052; non-trainable 14,714,688
 - Training entrypoint: `python -m src.train_vgg`, or `src.train_vgg.main(epochs, learning_rate, run_dir)` from a notebook; it returns the Keras history
-- Defaults: 5 epochs, Adam `1e-3`, `scale=False`, output `experiments/vgg16_head_only/` (`model.keras`, `history.json`)
-- Colab GPU run saved in notebook 02 (5 epochs): train acc 0.959, val acc 0.975, val loss 0.083
+- Defaults: 10 epochs, Adam `1e-3`, `scale=False`, output `experiments/vgg16_head_only/` (`model.keras` = best epoch by val loss, `history.json` = all epochs)
+- The earlier 5-epoch run (last-epoch checkpoint, val acc 0.975) is superseded; re-run notebook 02 on Colab to refresh the checkpoint and outputs
 - If val accuracy stays near chance after one epoch, try learning rate `1e-4`
-- Colab run with outputs: val acc 0.975 (report in `notebooks/02_vgg16_head_only.ipynb`); lowest per-class precision is elephant
-
 ## VGG16 fine-tune
 
 - `unfreeze_last_conv_layers(model, num_layers=4)` in `src/model_vgg.py`: freeze the whole `vgg16` backbone, then make the last 4 `Conv2D` layers trainable (`block4_conv3`, `block5_conv1`, `block5_conv2`, `block5_conv3`). Pooling is not counted. Prints layer name, `pretrained:imagenet`, and `trainable`.
 - Trainable params after unfreezing: 9,441,284. If the count is 2,052 the unfreeze did not apply.
 - Training entrypoint: `python -m src.train_vgg_finetune`, or `src.train_vgg_finetune.main(epochs, learning_rate, init_path, run_dir)` from a notebook; it returns the Keras history.
-- Starts from the head-only checkpoint (`init_path`), recompiles after unfreezing, Adam `1e-5`, 10 epochs, `scale=False`, output `experiments/vgg16_finetune/`.
-- On Colab, `init_path` points to `MyDrive/Projects/animal-classification/vgg16_head_only/model.keras`.
-- Fine-tune has more total epochs than head-only; note this in comparisons. Differences of about 0.2% on 592 val images are noise.
+- Starts from the best head-only checkpoint (`init_path`), recompiles after unfreezing, Adam `1e-5`, 10 epochs, `scale=False`, output `experiments/vgg16_finetune/` (best epoch by val loss).
+- On Colab, `init_path` points to `MyDrive/Projects/animal-classification/vgg16_head_only/model.keras`. Run notebook 02 before 03.
+- Same epochs per stage (10 and 10), but fine-tune starts from the head-only result, so its total is longer; note this in comparisons. Differences of about 0.2% on 592 val images are noise.
 - Notebook: `notebooks/03_vgg16_finetune.ipynb` (same setup and evaluation cells as 02, plus a head-only vs fine-tune table).
 
 ## Model plan
@@ -150,14 +155,14 @@ Done:
 - baseline checkpoint `experiments/baseline_cnn/model.keras` (local, git-ignored; val acc 0.503 after 5 epochs)
 - VGG16 head-only model and training script (`src/model_vgg.py`, `src/train_vgg.py`)
 - hybrid local/Colab notebook `notebooks/02_vgg16_head_only.ipynb`
-- VGG16 head-only run on Colab (val acc 0.975), checkpoint in Drive, executed notebook committed with outputs
+- VGG16 head-only and fine-tune Colab runs with a last-epoch checkpoint (val acc 0.975 and 0.988); superseded by the best-checkpoint policy, so both notebooks must be re-run
 - evaluation helpers in `src/evaluate.py` and evaluation cells in the notebook
 - VGG16 fine-tune code (`unfreeze_last_conv_layers`, `src/train_vgg_finetune.py`) and `notebooks/03_vgg16_finetune.ipynb`
 
 Not finished:
 
-- VGG16 fine-tune run on Colab, saved with outputs
-- longer baseline run
+- re-run notebook 02, then 03, on Colab with best-by-val-loss checkpoints, 10 epochs each; commit both with outputs
+- longer baseline run with the same checkpoint policy
 - evaluation comparison on the test split
 - multi-interface demo
 
@@ -169,4 +174,4 @@ Not finished:
 
 ## Next step
 
-Push the repository and run `notebooks/03_vgg16_finetune.ipynb` on Colab GPU (the head-only checkpoint must be in Drive). Save the executed notebook with outputs and commit it. Reuse `data/splits/split_seed42.json`. Do not rebuild the split. Then run a longer baseline for a fairer comparison, evaluate all three models once on the test split, and start the demo.
+Push the repository, then run `notebooks/02_vgg16_head_only.ipynb` and afterwards `notebooks/03_vgg16_finetune.ipynb` on Colab GPU (10 epochs each, best checkpoint by val loss). Save each executed notebook with outputs and commit it. Reuse `data/splits/split_seed42.json`. Do not rebuild the split. Then run a longer baseline with the same checkpoint policy, evaluate all three models once on the test split, and start the demo.

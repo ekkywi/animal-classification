@@ -32,8 +32,8 @@ If `docs/internal/PROGRESS.md` exists on this machine, read it for local status.
 ## Current unfinished work
 
 1. Baseline checkpoint exists locally (val acc 0.503 after 5 epochs); a longer run is optional.
-2. VGG16 ImageNet, new 4-class head, frozen backbone: done on Colab (val acc 0.975), notebook committed with outputs.
-3. VGG16 ImageNet, fine-tune last 4 `Conv2D` layers: code and notebook 03 ready; run on Colab and commit with outputs.
+2. VGG16 ImageNet, new 4-class head, frozen backbone: code and notebook 02 ready (10 epochs, best checkpoint by val loss); re-run on Colab and commit with outputs.
+3. VGG16 ImageNet, fine-tune last 4 `Conv2D` layers: code and notebook 03 ready (10 epochs, starts from the best head-only checkpoint); run after 02 and commit with outputs.
 4. Test metrics and comparison.
 5. Demo with two interfaces.
 

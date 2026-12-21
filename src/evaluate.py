@@ -30,6 +30,10 @@ def plot_history(history: dict, save_path: Path | None = None) -> None:
     axes[0].xaxis.set_major_locator(MaxNLocator(integer=True))
     axes[1].xaxis.set_major_locator(MaxNLocator(integer=True))
 
+    best_epoch = int(np.argmin(history["val_loss"])) + 1
+    for ax in axes:
+        ax.axvline(best_epoch, color="gray", linestyle="--", linewidth=1)
+
     fig.tight_layout()
     if save_path is not None:
         fig.savefig(save_path, dpi=150)

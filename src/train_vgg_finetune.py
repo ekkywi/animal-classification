@@ -32,20 +32,29 @@ def main(
 
     run_dir.mkdir(parents=True, exist_ok=True)
 
+    checkpoint = keras.callbacks.ModelCheckpoint(
+        run_dir / "model.keras",
+        monitor="val_loss",
+        save_best_only=True,
+    )
+
     history = model.fit(
         train_ds,
         validation_data=val_ds,
         epochs=epochs,
+        callbacks=[checkpoint],
         verbose=1,
     )
 
-    model.save(run_dir / "model.keras")
     (run_dir / "history.json").write_text(
         json.dumps(history.history, indent=2), encoding="utf-8"
     )
-    print("saved:", run_dir / "model.keras")
-    print("last train acc:", history.history["accuracy"][-1])
-    print("last val acc:", history.history["val_accuracy"][-1])
+    val_loss = history.history["val_loss"]
+    best = val_loss.index(min(val_loss))
+    print("saved best:", run_dir / "model.keras")
+    print("best epoch:", best + 1)
+    print("val loss at best:", val_loss[best])
+    print("val acc at best:", history.history["val_accuracy"][best])
     return history
 
 

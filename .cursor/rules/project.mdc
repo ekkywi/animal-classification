@@ -16,6 +16,7 @@ alwaysApply: true
 - Model order: custom CNN baseline, VGG16 ImageNet with frozen backbone, then VGG16 fine-tune of the last 4 `Conv2D` layers.
 - Keep logic in `src/`; notebooks only set paths (`ANIMAL_DATA_ROOT` on Colab) and call `src` functions so local and Colab runs match.
 - Plots and metrics live in `src/evaluate.py`. Commit notebooks with outputs after a Colab run so figures match the code. Use val while tuning; test only for the final comparison.
+- Keep the best checkpoint by validation loss (`ModelCheckpoint`), not the last epoch; use the same policy for every model. Never `model.save` to the same path after `fit`.
 - Baseline uses `scale=True` (`[0, 1]`); VGG uses `scale=False` with `preprocess_input` inside the model.
 - Do not commit raw images, zip archives, `.venv/`, checkpoints, or `docs/internal/`.
 - Commit or push only when the user asks.
