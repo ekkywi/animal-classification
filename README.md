@@ -19,6 +19,7 @@ animal-classification/
 │   ├── raw/                 # class folders, images not stored in git
 │   └── splits/              # reproducible split manifests
 ├── notebooks/
+│   ├── 01_baseline_cnn.ipynb
 │   ├── 02_vgg16_head_only.ipynb
 │   └── 03_vgg16_finetune.ipynb
 ├── src/
@@ -121,18 +122,21 @@ Train with a memory-safe `tf.data` pipeline:
 python -m src.train_baseline
 ```
 
-`src/train_baseline.py` reads paths from `split_seed42.json`, decodes JPEG images per batch, resizes to 224x224, scales to `[0, 1]`, and writes to `experiments/baseline_cnn/model.keras`.
+`src/train_baseline.py` reads paths from `split_seed42.json`, decodes JPEG images per batch, resizes to 224x224, and scales to `[0, 1]`. `main(epochs, learning_rate, run_dir)` takes parameters and returns the Keras history.
 
-Default smoke settings:
+Defaults:
 
-- epochs: 5
+- epochs: 30 (the model starts from random weights)
 - batch size: 16
 - optimizer: Adam `1e-3`
 - loss: `sparse_categorical_crossentropy`
+- output `experiments/baseline_cnn/`: `model.keras` (epoch with the lowest validation loss) and `history.json` (every epoch)
 
-Do not use the test split for this run. If training is killed by the OS, lower the batch size or free RAM first.
+The summary after training prints the best epoch with its validation loss and accuracy.
 
-First smoke run (5 epochs, CPU): train accuracy 0.489, val accuracy 0.503. The model is still underfit; a longer run is planned for the comparison.
+Do not use the test split for this run. If training is killed by the OS, lower the batch size or free RAM first. On CPU an epoch takes about 100 seconds, so run the full 30 epochs with `notebooks/01_baseline_cnn.ipynb` on Colab.
+
+An earlier 5-epoch CPU smoke run saved the last epoch (train accuracy 0.489, val accuracy 0.503) and showed the model was underfit; it is replaced by the 30-epoch best-checkpoint run.
 
 `make_dataset(split_name, shuffle, scale=True)` scales pixels to `[0, 1]` for this CNN. VGG runs use `scale=False`.
 
@@ -165,7 +169,7 @@ VGG16 is slow on CPU and heats the machine. Use the Colab notebook below for tra
 
 ### Checkpoint policy
 
-All models keep the checkpoint with the lowest validation loss (`ModelCheckpoint`, `save_best_only=True`). Validation picks the epoch; the final comparison uses the test split once. An earlier 5-epoch run saved the last epoch (val accuracy 0.975 for head-only, 0.988 for fine-tune); it is replaced by the 10-epoch best-checkpoint runs in notebooks 02 and 03.
+All three models (baseline, head-only, fine-tune) keep the checkpoint with the lowest validation loss (`ModelCheckpoint`, `save_best_only=True`). Validation picks the epoch; the final comparison uses the test split once. An earlier 5-epoch run saved the last epoch (val accuracy 0.975 for head-only, 0.988 for fine-tune); it is replaced by the 10-epoch best-checkpoint runs in notebooks 02 and 03.
 
 ## VGG16 fine-tune
 
@@ -194,11 +198,13 @@ Run it on Colab with `notebooks/03_vgg16_finetune.ipynb`. It reads the head-only
 - `plot_confusion_matrix(y_true, y_pred, class_names, save_path)`: confusion matrix heatmap
 - `report_text(y_true, y_pred, class_names)`: per-class precision, recall, and F1
 
-The VGG notebooks (02 and 03) write these files next to the checkpoint:
+The notebooks (01, 02, and 03) write these files next to the checkpoint:
 
 - `history.png`
 - `confusion_matrix_val.png`
 - `report_val.txt`
+
+The baseline notebook calls `predict_split(..., scale=True)`; the VGG notebooks use `scale=False`.
 
 Use the validation split while tuning. Use the test split once, for the final comparison.
 
@@ -238,7 +244,7 @@ The same split is intended for every later experiment. Test data is not used for
 ## Next work
 
 1. Re-run `notebooks/02_vgg16_head_only.ipynb`, then `03_vgg16_finetune.ipynb`, on Colab (10 epochs each, best checkpoint) and commit both with outputs.
-2. Train the baseline CNN for more epochs with the same checkpoint policy for a fairer comparison.
+2. Run `notebooks/01_baseline_cnn.ipynb` on Colab (30 epochs, best checkpoint) and commit it with outputs.
 4. Compare metrics on the held-out test split.
 
 ## Notes

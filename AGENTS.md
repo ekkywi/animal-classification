@@ -77,7 +77,7 @@ animal-classification/
 
 - Every model keeps the checkpoint with the lowest validation loss (`ModelCheckpoint(monitor="val_loss", save_best_only=True)`), not the last epoch. `history.json` still holds every epoch, and the training summary prints the best epoch.
 - Do not call `model.save` after `fit` to the same path; it would overwrite the best checkpoint with the last epoch.
-- Use the same policy for baseline, head-only, and fine-tune so the comparison is fair. The baseline script `train_baseline.py` still saves the last epoch and must be updated when the longer baseline run is built.
+- The same policy applies to baseline (`train_baseline.py`), head-only, and fine-tune so the comparison is fair.
 - Validation picks the epoch. The final comparison numbers come from the test split, used once. State the best epoch in the report.
 
 ## Local and Colab workflow
@@ -97,10 +97,12 @@ animal-classification/
 - Architecture: `src/model_cnn.py`
 - Blocks: Conv32 → Pool → Conv64 → Pool → Conv128 → Pool → GlobalAveragePooling → Dropout 0.3 → Dense 4 softmax
 - Parameters: about 93,764, all trainable
-- Training entrypoint: `python -m src.train_baseline`
-- Uses `tf.data` from the saved split, batch size 16, Adam `1e-3`, 5 epochs for the first smoke run
-- Output checkpoint: `experiments/baseline_cnn/model.keras`
-- First smoke run (5 epochs, CPU): train acc 0.489, val acc 0.503; underfit, so a longer run (for example 25–30 epochs, Colab) is planned for a fairer comparison
+- Training entrypoint: `python -m src.train_baseline`, or `src.train_baseline.main(epochs, learning_rate, run_dir)` from a notebook; it returns the Keras history
+- Uses `tf.data` from the saved split, batch size 16, Adam `1e-3`, 30 epochs by default (random initialization needs more epochs than the VGG runs)
+- Output: `experiments/baseline_cnn/model.keras` (best epoch by val loss) and `history.json` (every epoch)
+- Evaluation must call `predict_split(model, split, scale=True)` for the baseline
+- Notebook: `notebooks/01_baseline_cnn.ipynb` (same setup and evaluation cells as 02/03); run it on Colab, since CPU takes about 100 s per epoch
+- The earlier 5-epoch CPU smoke run (last-epoch checkpoint, train acc 0.489, val acc 0.503, underfit) is superseded by the 30-epoch run
 - Loading both full train and val arrays at once previously caused an OOM kill; keep the streaming dataset path
 
 ## VGG16 head-only
@@ -152,18 +154,18 @@ Done:
 - dataset loader and 224 resize
 - custom CNN architecture
 - memory-safe baseline training script
-- baseline checkpoint `experiments/baseline_cnn/model.keras` (local, git-ignored; val acc 0.503 after 5 epochs)
+- baseline script with best-checkpoint policy, 30 epochs, parameterized `main` (`src/train_baseline.py`) and `notebooks/01_baseline_cnn.ipynb`
+- local 5-epoch smoke checkpoint `experiments/baseline_cnn/model.keras` (git-ignored, val acc 0.503, superseded)
+- VGG16 head-only (val acc 0.981, best epoch 6) and fine-tune (val acc 0.993, best epoch 10) Colab runs with best checkpoints, notebooks 02 and 03 committed with outputs
 - VGG16 head-only model and training script (`src/model_vgg.py`, `src/train_vgg.py`)
-- hybrid local/Colab notebook `notebooks/02_vgg16_head_only.ipynb`
-- VGG16 head-only and fine-tune Colab runs with a last-epoch checkpoint (val acc 0.975 and 0.988); superseded by the best-checkpoint policy, so both notebooks must be re-run
-- evaluation helpers in `src/evaluate.py` and evaluation cells in the notebook
-- VGG16 fine-tune code (`unfreeze_last_conv_layers`, `src/train_vgg_finetune.py`) and `notebooks/03_vgg16_finetune.ipynb`
+- VGG16 fine-tune code (`unfreeze_last_conv_layers`, `src/train_vgg_finetune.py`)
+- hybrid local/Colab notebooks 01, 02, and 03
+- evaluation helpers in `src/evaluate.py` and evaluation cells in each notebook
 
 Not finished:
 
-- re-run notebook 02, then 03, on Colab with best-by-val-loss checkpoints, 10 epochs each; commit both with outputs
-- longer baseline run with the same checkpoint policy
-- evaluation comparison on the test split
+- run `notebooks/01_baseline_cnn.ipynb` on Colab (30 epochs, best checkpoint) and commit it with outputs
+- evaluation comparison on the test split (baseline, head-only, fine-tune; test used once)
 - multi-interface demo
 
 ## Git
@@ -174,4 +176,4 @@ Not finished:
 
 ## Next step
 
-Push the repository, then run `notebooks/02_vgg16_head_only.ipynb` and afterwards `notebooks/03_vgg16_finetune.ipynb` on Colab GPU (10 epochs each, best checkpoint by val loss). Save each executed notebook with outputs and commit it. Reuse `data/splits/split_seed42.json`. Do not rebuild the split. Then run a longer baseline with the same checkpoint policy, evaluate all three models once on the test split, and start the demo.
+Push the repository, then run `notebooks/01_baseline_cnn.ipynb` on Colab GPU (30 epochs, best checkpoint by val loss). Save the executed notebook with outputs and commit it. Reuse `data/splits/split_seed42.json`. Do not rebuild the split. Then evaluate the three best checkpoints once on the test split, in one comparison notebook, and start the demo with the fine-tune model.

@@ -1,3 +1,4 @@
+import json
 from pathlib import Path
 
 import tensorflow as tf
@@ -7,7 +8,7 @@ from src.data_loader import DATA_ROOT, IMAGE_SIZE, load_split
 from src.model_cnn import build_cnn
 
 RUN_DIR = Path("experiments/baseline_cnn")
-EPOCHS = 5
+EPOCHS = 30
 BATCH_SIZE = 16
 LEARNING_RATE = 1e-3
 SEED = 42
@@ -40,30 +41,47 @@ def make_dataset(split_name: str, shuffle: bool, scale: bool = True) -> tf.data.
     return ds
 
 
-def main() -> None:
+def main(
+    epochs: int = EPOCHS,
+    learning_rate: float = LEARNING_RATE,
+    run_dir: Path = RUN_DIR,
+) -> keras.callbacks.History:
     train_ds = make_dataset("train", shuffle=True)
     val_ds = make_dataset("val", shuffle=False)
 
     model = build_cnn()
     model.compile(
-        optimizer=keras.optimizers.Adam(learning_rate=LEARNING_RATE),
+        optimizer=keras.optimizers.Adam(learning_rate=learning_rate),
         loss="sparse_categorical_crossentropy",
         metrics=["accuracy"],
     )
 
-    RUN_DIR.mkdir(parents=True, exist_ok=True)
+    run_dir.mkdir(parents=True, exist_ok=True)
+
+    checkpoint = keras.callbacks.ModelCheckpoint(
+        run_dir / "model.keras",
+        monitor="val_loss",
+        save_best_only=True,
+    )
 
     history = model.fit(
         train_ds,
         validation_data=val_ds,
-        epochs=EPOCHS,
+        epochs=epochs,
+        callbacks=[checkpoint],
         verbose=1,
     )
 
-    model.save(RUN_DIR / "model.keras")
-    print("saved:", RUN_DIR / "model.keras")
-    print("last train acc:", history.history["accuracy"][-1])
-    print("last val acc:", history.history["val_accuracy"][-1])
+    (run_dir / "history.json").write_text(
+        json.dumps(history.history, indent=2), encoding="utf-8"
+    )
+    val_loss = history.history["val_loss"]
+    best = val_loss.index(min(val_loss))
+    print("saved best:", run_dir / "model.keras")
+    print("best epoch:", best + 1)
+    print("val loss at best:", val_loss[best])
+    print("val acc at best:", history.history["val_accuracy"][best])
+    return history
 
 
 if __name__ == "__main__":
